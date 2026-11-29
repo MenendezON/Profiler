@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, ClipboardList, ExternalLink, FolderOpen, Globe, MapPin, Paperclip, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react'
+import { Building2, ClipboardList, ExternalLink, FolderOpen, Gauge, Globe, MapPin, Paperclip, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn, formatDate, unwrap } from '@/lib/utils'
 import { Constants, type Enums } from '@/lib/database.types'
@@ -15,6 +15,8 @@ import { CopyField } from '@/components/CopyField'
 import { Can, useProfile, useRole } from '@/lib/auth'
 import { jobUrl } from '@/lib/careers'
 import { OPENINGS_KEY } from './OpeningsListPage'
+import { ScoreBadge } from '@/components/Score'
+import { SCORE_BANDS } from '@/lib/scoring'
 
 // Talent pool is company-wide (card on the right), so the opening's pipeline shows the six hiring stages.
 const PIPELINE_STAGES: Stage[] = ['new', 'shortlisted', 'interviewed', 'offered', 'hired', 'rejected']
@@ -30,6 +32,7 @@ export function OpeningDetailPage() {
   const openId = params.get('application')
   const [stageFilter, setStageFilter] = useState<Stage | 'all'>('all')
   const [picking, setPicking] = useState(false)
+  const [sort, setSort] = useState<'score' | 'recent'>('score')
   const setApplication = (appId: string | null) => {
     const next = new URLSearchParams(params)
     if (appId) next.set('application', appId)
@@ -57,7 +60,7 @@ export function OpeningDetailPage() {
           .select(`*,
             location:locations(name, address, city, country),
             department:departments(name),
-            template:screening_templates(id, name, questions(id, title, type, required, position)),
+            template:screening_templates(id, name, questions(id, title, type, required, position, ideal_answer, knockout)),
             author:profiles(first_name, last_name)`)
           .eq('id', id!)
           .single(),
@@ -90,8 +93,22 @@ export function OpeningDetailPage() {
 
   const counts = Object.fromEntries((pipeline.data ?? []).map((r) => [r.stage, r.total ?? 0])) as Partial<Record<Enums<'applicant_stage'>, number>>
   const totalApplicants = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0)
-  const visible = (candidates.data ?? []).filter((c) => stageFilter === 'all' || c.stage === stageFilter)
   const questions = [...(o.template?.questions ?? [])].sort((a, b) => a.position - b.position)
+  const all = candidates.data ?? []
+  const visible = all
+    .filter((c) => stageFilter === 'all' || c.stage === stageFilter)
+    .sort(sort === 'recent'
+      ? (a, b) => b.created_at!.localeCompare(a.created_at!)
+      // best match first; knockouts and unscored candidates last
+      : (a, b) => Number(a.knockout) - Number(b.knockout) || (b.score ?? -1) - (a.score ?? -1) || b.created_at!.localeCompare(a.created_at!))
+  const hasCriteria = !!(o.required_skills.length || o.preferred_skills.length || o.min_experience != null || o.preferred_cities.length
+    || questions.some((q) => q.ideal_answer != null))
+  const scored = all.filter((c) => c.score != null && c.stage !== 'rejected')
+  const bandCounts = SCORE_BANDS.map((b, i) => ({
+    ...b,
+    count: scored.filter((c) => !c.knockout && c.score! >= b.min && (i === 0 || c.score! < SCORE_BANDS[i - 1].min)).length,
+  }))
+  const knockouts = scored.filter((c) => c.knockout).length
   const st = OPENING_STATUS[o.status]
 
   return (
@@ -160,6 +177,14 @@ export function OpeningDetailPage() {
               </h2>
               <div className="flex items-center gap-2">
                 {stageFilter !== 'all' && <Button size="sm" variant="ghost" onClick={() => setStageFilter('all')}>Show all</Button>}
+                <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium" role="group" aria-label="Sort candidates">
+                  {(['score', 'recent'] as const).map((k) => (
+                    <button key={k} onClick={() => setSort(k)} aria-pressed={sort === k}
+                      className={cn('rounded-md px-2.5 py-1', sort === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800')}>
+                      {k === 'score' ? 'Best match' : 'Newest'}
+                    </button>
+                  ))}
+                </div>
                 <Can edit>
                   <Link to={`/applications/new?opening=${o.id}`}><Button size="sm" variant="secondary"><UserPlus className="size-4" />Add candidate</Button></Link>
                 </Can>
@@ -192,8 +217,9 @@ export function OpeningDetailPage() {
                         </p>
                         <p className="truncate text-xs text-slate-500">{c.email}{c.city ? ` · ${c.city}` : ''} · {c.source}</p>
                       </div>
+                      <ScoreBadge score={c.score} knockout={c.knockout} className="w-20 shrink-0" />
                       <span className="hidden sm:block"><Stars value={c.rating ?? 0} /></span>
-                      <Badge tone={STAGE_TONES[c.stage!]}>{STAGE_LABELS[c.stage!]}</Badge>
+                      <span className="flex w-24 shrink-0"><Badge tone={STAGE_TONES[c.stage!]}>{STAGE_LABELS[c.stage!]}</Badge></span>
                       <span className="hidden w-24 text-right text-xs text-slate-400 md:block">{formatDate(c.created_at!)}</span>
                     </button>
                   </li>
@@ -213,6 +239,48 @@ export function OpeningDetailPage() {
         </div>
 
         <div className="space-y-6">
+          <Card className="p-5">
+            <div className="flex items-start gap-3">
+              <span className="rounded-lg bg-brand-50 p-2 text-brand-600"><Gauge className="size-5" /></span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-semibold">Candidate scoring</h2>
+                {hasCriteria ? (
+                  <p className="mt-0.5 text-xs text-slate-500">Active candidates by match score</p>
+                ) : (
+                  <p className="mt-0.5 text-sm text-slate-600">Set the skills, experience and ideal answers you need, and every candidate gets a 0–100 match score.</p>
+                )}
+              </div>
+            </div>
+            {hasCriteria && (
+              <>
+                <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+                  {bandCounts.map((b) => (
+                    <div key={b.label} className="rounded-lg bg-slate-50 px-1 py-2">
+                      <p className="text-lg font-semibold tabular-nums">{b.count}</p>
+                      <p className="text-[11px] leading-tight text-slate-500">{b.label.replace(' match', '')}<br />{b.min ? `${b.min}+` : `< ${SCORE_BANDS[1].min}`}</p>
+                    </div>
+                  ))}
+                  <div className="rounded-lg bg-slate-50 px-1 py-2">
+                    <p className="text-lg font-semibold tabular-nums">{knockouts}</p>
+                    <p className="text-[11px] leading-tight text-slate-500">Knockout<br />&nbsp;</p>
+                  </div>
+                </div>
+                <dl className="mt-4 space-y-2 text-sm">
+                  {!!o.required_skills.length && <Criteria label="Required">{o.required_skills.map((x) => <Badge key={x} tone="blue">{x}</Badge>)}</Criteria>}
+                  {!!o.preferred_skills.length && <Criteria label="Nice to have">{o.preferred_skills.map((x) => <Badge key={x}>{x}</Badge>)}</Criteria>}
+                  {o.min_experience != null && <Criteria label="Experience">{o.min_experience}+ years</Criteria>}
+                  {!!o.preferred_cities.length && <Criteria label="Cities">{o.preferred_cities.join(', ')}</Criteria>}
+                  {questions.some((q) => q.ideal_answer != null) && (
+                    <Criteria label="Questions">{questions.filter((q) => q.ideal_answer != null).length} scored{questions.some((q) => q.knockout) ? `, ${questions.filter((q) => q.knockout).length} knockout` : ''}</Criteria>
+                  )}
+                </dl>
+              </>
+            )}
+            <Can edit>
+              <Link to="edit" className="mt-4 inline-block text-xs font-medium text-brand-600 hover:underline">{hasCriteria ? 'Edit criteria' : 'Set scoring criteria'}</Link>
+            </Can>
+          </Card>
+
           <Card className="p-5">
             <div className="flex items-start gap-3">
               <span className="rounded-lg bg-brand-50 p-2 text-brand-600"><FolderOpen className="size-5" /></span>
@@ -279,7 +347,7 @@ export function OpeningDetailPage() {
                     <li key={q.id} className="text-sm">
                       <span className="text-slate-400">{i + 1}.</span> {q.title}
                       {q.required && <span className="text-red-500"> *</span>}
-                      <span className="ml-1 text-xs text-slate-400">({questionTypeLabel(q.type)})</span>
+                      <span className="ml-1 text-xs text-slate-400">({questionTypeLabel(q.type)}{q.ideal_answer != null ? ', scored' : ''}{q.knockout ? ', knockout' : ''})</span>
                     </li>
                   ))}
                   {!questions.length && <li className="text-sm text-slate-400">This template has no questions yet.</li>}
@@ -300,6 +368,15 @@ function Row({ label, icon: Icon, children }: { label: string; icon?: typeof Map
     <div className="flex items-start justify-between gap-4">
       <dt className={cn('flex items-center gap-1.5 text-slate-500')}>{Icon && <Icon className="size-3.5" />}{label}</dt>
       <dd className="text-right font-medium text-slate-800">{children}</dd>
+    </div>
+  )
+}
+
+function Criteria({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <dt className="w-24 shrink-0 text-xs text-slate-500">{label}</dt>
+      <dd className="flex flex-1 flex-wrap gap-1 text-slate-800">{children}</dd>
     </div>
   )
 }

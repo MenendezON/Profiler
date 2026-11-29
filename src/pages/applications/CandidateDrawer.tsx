@@ -20,6 +20,8 @@ import { InterviewItem } from '@/components/interviews/InterviewItem'
 import { ActivityItem } from '@/components/ActivityTimeline'
 import { SendEmailDialog } from '@/components/SendEmailDialog'
 import { MoveToOpeningDialog } from '@/components/MoveToOpening'
+import { ScoreBreakdown } from '@/components/Score'
+import { parseScoreDetails } from '@/lib/scoring'
 
 export function CandidateDrawer({ applicationId, onClose, onOpen }: {
   applicationId: string
@@ -238,6 +240,14 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                 <Info icon={Calendar}>Applied {formatDate(app.created_at)}</Info>
                 <Info icon={FolderOpen}>Source: {app.source}</Info>
               </dl>
+
+              {/* match score */}
+              {app.opening_id && (
+                <div>
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Match score</p>
+                  <div className="rounded-lg border border-slate-200 p-4"><ScoreBreakdown details={parseScoreDetails(app.score_details)} /></div>
+                </div>
+              )}
 
               {!!a.skills.length && (
                 <div>

@@ -10,6 +10,7 @@ import { ACTIVE_STAGES, STAGE_TONES, initials, invalidateApplications, useMoveSt
 import { Alert, Avatar, Badge, Button, Card, EmptyState, Input, PageHeader, Select, Spinner, Stars } from '@/components/ui'
 import { CandidateDrawer } from './CandidateDrawer'
 import { MoveToOpeningDialog } from '@/components/MoveToOpening'
+import { ScoreBadge } from '@/components/Score'
 import { Can, useRole } from '@/lib/auth'
 
 const PAGE_SIZE = 25
@@ -32,6 +33,10 @@ export function ApplicationsPage() {
   const opening = params.get('opening') ?? ''
   const source = params.get('source') ?? ''
   const minRating = Number(params.get('rating') ?? 0)
+  const minScore = Number(params.get('score') ?? 0)
+  const hideKnockouts = params.get('ko') === 'hide'
+  // ranking by match score is the natural order inside one opening
+  const sort = (params.get('sort') ?? (opening ? 'score' : 'recent')) as 'score' | 'recent'
   const page = Math.max(1, Number(params.get('page') ?? 1))
   const q = params.get('q') ?? ''
   const openId = params.get('application')
@@ -61,7 +66,7 @@ export function ApplicationsPage() {
   }, [search])
 
   // clear the selection whenever the result set changes
-  const filterKey = `${stage}|${opening}|${source}|${minRating}|${q}|${page}`
+  const filterKey = `${stage}|${opening}|${source}|${minRating}|${minScore}|${hideKnockouts}|${sort}|${q}|${page}`
   useEffect(() => setSelected(new Set()), [filterKey])
 
   const openings = useQuery({
@@ -86,13 +91,17 @@ export function ApplicationsPage() {
       let query = supabase
         .from('applications')
         .select('*', { count: 'exact' })
-        .order('created_at', { ascending: false })
-        .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+      query = sort === 'score'
+        ? query.order('knockout').order('score', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false })
+        : query.order('created_at', { ascending: false })
+      query = query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
       const st = stagesFor(stage)
       if (st) query = query.in('stage', st)
       if (opening) query = query.eq('opening_id', opening)
       if (source) query = query.eq('source', source)
       if (minRating) query = query.gte('rating', minRating)
+      if (minScore) query = query.gte('score', minScore)
+      if (hideKnockouts) query = query.eq('knockout', false)
       const needle = sanitize(q)
       if (needle) query = query.or(`full_name.ilike.%${needle}%,email.ilike.%${needle}%,opening_title.ilike.%${needle}%,city.ilike.%${needle}%`)
       const { data, count, error } = await query
@@ -117,7 +126,7 @@ export function ApplicationsPage() {
     return st.reduce((sum, s) => sum + (c[s] ?? 0), 0)
   }
   const tabs: StageFilter[] = ['active', ...Constants.public.Enums.applicant_stage, 'all']
-  const filtersActive = !!(opening || source || minRating || q)
+  const filtersActive = !!(opening || source || minRating || minScore || hideKnockouts || q)
   const ids = useMemo(() => rows.map((r) => r.id!), [rows])
 
   function toggle(id: string) {
@@ -155,12 +164,12 @@ export function ApplicationsPage() {
       </nav>
 
       {/* filters */}
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_14rem_10rem_9rem_auto]">
-        <div className="relative">
+      <div className="mb-4 flex flex-wrap gap-2 [&>select]:w-auto">
+        <div className="relative min-w-64 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, city or job" className="pl-9" aria-label="Search applications" />
         </div>
-        <Select value={opening} onChange={(e) => update({ opening: e.target.value })} aria-label="Opening">
+        <Select value={opening} onChange={(e) => update({ opening: e.target.value })} aria-label="Opening" className="max-w-72">
           <option value="">All openings</option>
           {(openings.data ?? []).map((o) => <option key={o.id} value={o.id}>{o.code} · {o.title}</option>)}
         </Select>
@@ -172,8 +181,21 @@ export function ApplicationsPage() {
           <option value="0">Any rating</option>
           {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{'★'.repeat(n)}{n < 5 ? ' & up' : ''}</option>)}
         </Select>
+        <Select value={hideKnockouts ? 'hide' : String(minScore)} onChange={(e) => {
+          const v = e.target.value
+          update(v === 'hide' ? { ko: 'hide', score: null } : { ko: null, score: v === '0' ? null : v })
+        }} aria-label="Match score">
+          <option value="0">Any match</option>
+          <option value="75">Strong (75+)</option>
+          <option value="50">50 and up</option>
+          <option value="hide">Hide knockouts</option>
+        </Select>
+        <Select value={sort} onChange={(e) => update({ sort: e.target.value })} aria-label="Sort">
+          <option value="score">Best match first</option>
+          <option value="recent">Newest first</option>
+        </Select>
         {filtersActive && (
-          <Button variant="ghost" onClick={() => { setSearch(''); update({ opening: null, source: null, rating: null, q: null }) }}>
+          <Button variant="ghost" onClick={() => { setSearch(''); update({ opening: null, source: null, rating: null, score: null, ko: null, q: null }) }}>
             <X className="size-4" />Clear
           </Button>
         )}
@@ -235,10 +257,11 @@ export function ApplicationsPage() {
                     />
                   </th>
                   <th className="px-3 py-3 font-medium">Candidate</th>
-                  <th className="px-3 py-3 font-medium">Opening</th>
+                  <th className={cn('px-3 py-3 font-medium', opening && 'hidden')}>Opening</th>
+                  <th className="px-3 py-3 font-medium" title="Match score against the opening's criteria">Match</th>
                   <th className="px-3 py-3 font-medium">Stage</th>
                   <th className="px-3 py-3 font-medium">Rating</th>
-                  <th className="hidden px-3 py-3 font-medium md:table-cell">Source</th>
+                  <th className="hidden px-3 py-3 font-medium xl:table-cell">Source</th>
                   <th className="px-3 py-3 text-right font-medium">Applied</th>
                 </tr>
               </thead>
@@ -264,7 +287,7 @@ export function ApplicationsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className={cn('px-3 py-3', opening && 'hidden')}>
                       {r.opening_id ? (
                         <>
                           <p className="truncate text-slate-800">{r.opening_title}</p>
@@ -274,11 +297,12 @@ export function ApplicationsPage() {
                         <span className="text-slate-400">No opening</span>
                       )}
                     </td>
+                    <td className="whitespace-nowrap px-3 py-3"><ScoreBadge score={r.score} knockout={r.knockout} /></td>
                     <td className="px-3 py-3"><Badge tone={STAGE_TONES[r.stage!]}>{STAGE_LABELS[r.stage!]}</Badge></td>
                     <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                       <Stars value={r.rating ?? 0} onChange={canEdit ? (rating) => rate.mutate({ id: r.id!, rating }) : undefined} disabled={rate.isPending} />
                     </td>
-                    <td className="hidden px-3 py-3 text-slate-600 md:table-cell">{r.source}</td>
+                    <td className="hidden whitespace-nowrap px-3 py-3 text-slate-600 xl:table-cell">{r.source}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-right text-xs text-slate-500">{formatDate(r.created_at!)}</td>
                   </tr>
                 ))}

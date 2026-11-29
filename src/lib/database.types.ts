@@ -393,9 +393,13 @@ export type Database = {
           applicant_id: string
           created_at: string
           id: string
+          knockout: boolean
           notes: string | null
           opening_id: string | null
           rating: number
+          score: number | null
+          score_details: Json
+          scored_at: string | null
           source: string
           stage: Database["public"]["Enums"]["applicant_stage"]
           updated_at: string
@@ -405,9 +409,13 @@ export type Database = {
           applicant_id: string
           created_at?: string
           id?: string
+          knockout?: boolean
           notes?: string | null
           opening_id?: string | null
           rating?: number
+          score?: number | null
+          score_details?: Json
+          scored_at?: string | null
           source?: string
           stage?: Database["public"]["Enums"]["applicant_stage"]
           updated_at?: string
@@ -417,9 +425,13 @@ export type Database = {
           applicant_id?: string
           created_at?: string
           id?: string
+          knockout?: boolean
           notes?: string | null
           opening_id?: string | null
           rating?: number
+          score?: number | null
+          score_details?: Json
+          scored_at?: string | null
           source?: string
           stage?: Database["public"]["Enums"]["applicant_stage"]
           updated_at?: string
@@ -453,7 +465,11 @@ export type Database = {
           id: string
           industry: string
           location_id: string | null
+          min_experience: number | null
+          preferred_cities: string[]
+          preferred_skills: string[]
           remote: boolean
+          required_skills: string[]
           status: Database["public"]["Enums"]["opening_status"]
           template_id: string | null
           title: string
@@ -471,7 +487,11 @@ export type Database = {
           id?: string
           industry?: string
           location_id?: string | null
+          min_experience?: number | null
+          preferred_cities?: string[]
+          preferred_skills?: string[]
           remote?: boolean
+          required_skills?: string[]
           status?: Database["public"]["Enums"]["opening_status"]
           template_id?: string | null
           title: string
@@ -489,7 +509,11 @@ export type Database = {
           id?: string
           industry?: string
           location_id?: string | null
+          min_experience?: number | null
+          preferred_cities?: string[]
+          preferred_skills?: string[]
           remote?: boolean
+          required_skills?: string[]
           status?: Database["public"]["Enums"]["opening_status"]
           template_id?: string | null
           title?: string
@@ -588,6 +612,8 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          ideal_answer: Json | null
+          knockout: boolean
           options: string[]
           position: number
           required: boolean
@@ -599,6 +625,8 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          ideal_answer?: Json | null
+          knockout?: boolean
           options?: string[]
           position?: number
           required?: boolean
@@ -610,6 +638,8 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          ideal_answer?: Json | null
+          knockout?: boolean
           options?: string[]
           position?: number
           required?: boolean
@@ -690,6 +720,7 @@ export type Database = {
           first_name: string | null
           full_name: string | null
           id: string | null
+          knockout: boolean | null
           last_name: string | null
           notes: string | null
           opening_code: string | null
@@ -699,6 +730,8 @@ export type Database = {
           phone: string | null
           rating: number | null
           resume_path: string | null
+          score: number | null
+          score_details: Json | null
           skills: string[] | null
           source: string | null
           stage: Database["public"]["Enums"]["applicant_stage"] | null
@@ -792,6 +825,7 @@ export type Database = {
           p_opening_id: string
           p_phone: string
           p_resume_path: string
+          p_skills?: string[]
         }
         Returns: boolean
       }

@@ -80,6 +80,25 @@ Invitations: an admin creates one in **Settings → Users** and shares the link 
 - Emails open in the user's own mail app (`mailto:`); `log_email_prepared()` lets editors add "Email to X: subject" to the timeline after checking role and company. Sending emails automatically would need an email provider (e.g. Resend/Brevo via an Edge Function).
 - `report_summary(from, to, opening?)` is `SECURITY INVOKER`, so RLS limits it to the caller's company. The funnel counts the highest stage each application ever reached (from the activity log), so a candidate rejected after an interview still counts as "Interviewed". Time to hire = first move to *Hired* minus application date.
 
+### Candidate scoring
+
+Every application gets a **0–100 match score** against its opening, computed in the database by `private.compute_score()` (migration `20261129000015_application_scoring.sql`):
+
+| Criterion | Weight | Set on |
+|---|---|---|
+| Required skills | 35 | opening (`required_skills`) |
+| Nice-to-have skills | 15 | opening (`preferred_skills`) |
+| Experience | 20 | opening (`min_experience`, full marks at the minimum, proportional below) |
+| Screening answers | 20 | questions with an `ideal_answer` (yes/no, accepted options, wanted options, minimum number) |
+| Location | 5 | opening (`preferred_cities`) |
+| CV attached | 5 | always |
+
+- Only the criteria that are set count; the score is rescaled to 100. No criteria → no score (shown as "—").
+- A **knockout** question answered the wrong way sets `knockout = true` (shown as "KO", sorted last). An unanswered one does not.
+- Skills are matched against what the candidate declared (careers form, add/edit candidate), ignoring case and accents; "Soudure TIG" matches "soudure tig" and "Soudure TIG/MIG".
+- The score is written by a `BEFORE` trigger on every insert/update, so the client cannot set it; it is refreshed when the candidate's profile, the opening's criteria or the questions change (without touching `updated_at` or the activity log). The breakdown is stored in `score_details` and shown in the candidate panel.
+- The score is a triage aid for large volumes, not a decision: it only sees declared data, not the CV's content.
+
 Regenerate types after schema changes: `npm run gen:types` (needs the Supabase CLI and `supabase login`).
 
 ## Migration status
@@ -101,4 +120,5 @@ Regenerate types after schema changes: `npm run gen:types` (needs the Supabase C
 | Activity log: recorded by database triggers (openings, applications, stage changes, ratings, interviews, team, settings), Settings page with filters, timeline in the candidate panel | ✅ |
 | Email templates: EN + FR defaults per company, editor with placeholders and live preview, "Email" from the candidate panel, interview invitation/cancellation use them | ✅ |
 | Opening page: add candidate / new opening without leaving, candidate list with in-page panel, company talent pool card + "Add from talent pool"; move talent-pool candidates to an opening (panel, bulk bar) via `move_to_opening()` | ✅ |
+| Candidate scoring: criteria on the opening, ideal answers + knockout on screening questions, skills on the careers form, match score + breakdown, sort by best match, score filter | ✅ |
 | Reports: KPIs, hiring funnel (uses stage history), applications per week, sources, interviews, per-opening table, CSV export | ✅ |

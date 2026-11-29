@@ -1,4 +1,4 @@
-import { type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
@@ -8,6 +8,8 @@ import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, INDUSTRIES, OPENING_STATUS } from 
 import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, Select, Spinner, Textarea } from '@/components/ui'
 import { BackTo } from '../settings/LocationsPages'
 import { OPENINGS_KEY } from './OpeningsListPage'
+import { TagInput } from '@/components/TagInput'
+import { COMPONENT_LABELS, SCORE_WEIGHTS } from '@/lib/scoring'
 
 const DESCRIPTION_TEMPLATE = 'Job brief:\n\n\nResponsibilities:\n- \n\nSkills required:\n- \n'
 
@@ -31,12 +33,22 @@ export function OpeningFormPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const options = useFormOptions()
+  const [required, setRequired] = useState<string[]>([])
+  const [preferred, setPreferred] = useState<string[]>([])
+  const [cities, setCities] = useState<string[]>([])
 
   const existing = useQuery({
     queryKey: [...OPENINGS_KEY, 'one', id],
     enabled: isEdit,
     queryFn: async () => unwrap(await supabase.from('openings').select('*').eq('id', id!).single()),
   })
+
+  useEffect(() => {
+    if (!existing.data) return
+    setRequired(existing.data.required_skills)
+    setPreferred(existing.data.preferred_skills)
+    setCities(existing.data.preferred_cities)
+  }, [existing.data])
 
   const save = useMutation({
     mutationFn: async (values: TablesInsert<'openings'>) =>
@@ -68,6 +80,10 @@ export function OpeningFormPage() {
       industry: s('industry'),
       template_id: orNull('template_id'),
       status: s('status') as Enums<'opening_status'>,
+      required_skills: required,
+      preferred_skills: preferred,
+      min_experience: s('min_experience') === '' ? null : Number(s('min_experience')),
+      preferred_cities: cities,
     })
   }
 
@@ -140,6 +156,42 @@ export function OpeningFormPage() {
                 <Checkbox name="remote" defaultChecked={o?.remote ?? false} label="Remote work possible" />
               </div>
             </div>
+          </Card>
+
+          <Card className="space-y-4 p-6">
+            <div>
+              <h2 className="text-sm font-semibold">Candidate scoring</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Each application gets a 0–100 match score from these criteria, so you can review the best matches first.
+                Leave a field empty to ignore it. Changes re-score existing candidates.
+              </p>
+            </div>
+            <Field label="Required skills" htmlFor="required_skills" hint="Must-haves. Press Enter after each one.">
+              <TagInput id="required_skills" value={required} onChange={setRequired} placeholder="e.g. Soudure TIG" />
+            </Field>
+            <Field label="Nice-to-have skills" htmlFor="preferred_skills">
+              <TagInput id="preferred_skills" value={preferred} onChange={setPreferred} placeholder="e.g. Lecture de plans" />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Minimum experience (years)" htmlFor="min_experience">
+                <Input id="min_experience" name="min_experience" type="number" min={0} max={60} defaultValue={o?.min_experience ?? ''} placeholder="Any" />
+              </Field>
+              <Field label="Preferred cities" htmlFor="preferred_cities">
+                <TagInput id="preferred_cities" value={cities} onChange={setCities} placeholder="e.g. Dakar" />
+              </Field>
+            </div>
+            <details className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              <summary className="cursor-pointer font-medium text-slate-700">How the score is calculated</summary>
+              <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                {SCORE_WEIGHTS.map((w) => (
+                  <li key={w.key} className="flex justify-between gap-2"><span>{COMPONENT_LABELS[w.key]}</span><span className="tabular-nums">{w.weight} pts</span></li>
+                ))}
+              </ul>
+              <p className="mt-2">
+                Only the criteria you set count; the score is rescaled to 100. Screening answers count when the questionnaire has
+                ideal answers (set them in the template). Skills are compared with what the candidate declared, ignoring case and accents.
+              </p>
+            </details>
           </Card>
         </div>
 

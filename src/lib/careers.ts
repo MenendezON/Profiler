@@ -31,7 +31,7 @@ export interface PublicQuestion {
 
 export interface PublicOpening {
   company: { id: string; name: string; slug: string; website: string | null }
-  opening: PublicOpeningSummary & { description: string }
+  opening: PublicOpeningSummary & { description: string; skills?: string[] }
   questions: PublicQuestion[]
 }
 

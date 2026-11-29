@@ -207,6 +207,17 @@ begin
   perform set_config('profiler.skip_log', 'off', true);
 end $$;
 
+-- Critères de notation des offres démo (migration 20261129000015) : les 2 premières
+-- compétences sont requises, les 2 suivantes souhaitées ; expérience selon le niveau.
+update public.openings o set
+  required_skills  = x.s[1:2],
+  preferred_skills = x.s[3:4],
+  min_experience   = case o.experience when 'Entry Level' then 1 when 'Associate' then 3 else 6 end,
+  preferred_cities = array['Dakar', 'Pikine', 'Guédiawaye', 'Rufisque', 'Diamniadio']
+from (select id, string_to_array(split_part(split_part(description, 'Compétences attendues : ', 2), '.', 1), ', ') as s
+      from public.openings where description like '[DÉMO]%') x
+where x.id = o.id;
+
 -- Récapitulatif
 select o.code, o.title, o.status,
        count(oa.id) as candidats,
@@ -215,7 +226,8 @@ select o.code, o.title, o.status,
        count(*) filter (where oa.stage = 'interviewed') as entretien,
        count(*) filter (where oa.stage = 'offered')     as offre,
        count(*) filter (where oa.stage = 'hired')       as embauches,
-       count(*) filter (where oa.stage = 'rejected')    as refuses
+       count(*) filter (where oa.stage = 'rejected')    as refuses,
+       round(avg(oa.score))                             as note_moyenne
 from public.openings o
 left join public.opening_applicants oa on oa.opening_id = o.id
 where o.description like '[DÉMO]%'

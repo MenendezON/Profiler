@@ -9,12 +9,14 @@ import { fetchPublicOpening, uploadApplicationFile, type PublicQuestion } from '
 import { formatDate } from '@/lib/utils'
 import { Alert, Badge, Button, Card, Checkbox, EmptyState, Field, Input, Select, Spinner, Textarea } from '@/components/ui'
 import { CareersShell, OpeningMeta } from './CareersPage'
+import { TagInput } from '@/components/TagInput'
 
 export function JobPage() {
   const { slug = '', openingId = '' } = useParams()
   const [resume, setResume] = useState<File | null>(null)
   const [coverLetter, setCoverLetter] = useState<File | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
+  const [skills, setSkills] = useState<string[]>([])
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['public-opening', slug, openingId],
@@ -45,6 +47,7 @@ export function JobPage() {
         p_resume_path: resumePath,
         p_cover_letter_path: coverPath,
         p_answers: answers,
+        p_skills: skills,
       })
       if (error) throw new Error(error.message)
     },
@@ -143,6 +146,10 @@ export function JobPage() {
                 <Field label="Current city *" htmlFor="city"><Input id="city" name="city" autoComplete="address-level2" required maxLength={100} /></Field>
                 <Field label="Experience (years) *" htmlFor="experience"><Input id="experience" name="experience" type="number" min={0} max={60} required /></Field>
               </div>
+
+              <Field label="Your main skills" htmlFor="skills" hint={opening.skills?.length ? 'Type and press Enter, or pick from the skills this role uses.' : 'Type a skill and press Enter.'}>
+                <TagInput id="skills" value={skills} onChange={setSkills} placeholder="e.g. Excel, Soudure TIG" suggestions={opening.skills ?? []} />
+              </Field>
 
               <FilePick label="CV *" file={resume} onPick={pick(setResume)} onClear={() => setResume(null)} />
               <FilePick label="Cover letter" file={coverLetter} onPick={pick(setCoverLetter)} onClear={() => setCoverLetter(null)} />

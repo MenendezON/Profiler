@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { formatDate, unwrap } from '@/lib/utils'
-import type { Tables } from '@/lib/database.types'
+import type { Json, Tables } from '@/lib/database.types'
 import { QUESTION_TYPES, questionHasOptions, questionTypeLabel, type QuestionType } from '@/lib/constants'
 import { Alert, Badge, Button, Card, Checkbox, Dialog, EmptyState, Field, Input, PageHeader, Select, Spinner, Textarea } from '@/components/ui'
 import { BackTo } from './LocationsPages'
@@ -249,6 +249,8 @@ export function ScreeningTemplateDetailPage() {
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <Badge tone="violet">{questionTypeLabel(q.type)}</Badge>
                       {q.options.map((o) => <Badge key={o}>{o}</Badge>)}
+                      {q.ideal_answer != null && <Badge tone="green">Scored · ideal: {idealLabel(q)}</Badge>}
+                      {q.knockout && <Badge tone="red">Knockout</Badge>}
                     </div>
                   </div>
                   {canEdit && <><button onClick={() => setEditing(q)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Edit">
@@ -306,6 +308,17 @@ export function ScreeningTemplateDetailPage() {
   )
 }
 
+const SCORABLE = ['yes_no', 'dropdown', 'multiple_choice', 'number']
+
+/** Human summary of a question's ideal answer, for the list. */
+function idealLabel(q: Question) {
+  const v = q.ideal_answer
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No'
+  if (typeof v === 'number') return `≥ ${v}`
+  if (Array.isArray(v)) return v.join(' / ')
+  return ''
+}
+
 function QuestionDialog({ templateId, question, nextPosition, onClose, onSaved }: {
   templateId: string
   question: Question | null
@@ -314,10 +327,24 @@ function QuestionDialog({ templateId, question, nextPosition, onClose, onSaved }
   onSaved: () => void
 }) {
   const [type, setType] = useState<string>(question?.type ?? 'short_text')
+  const [optionsText, setOptionsText] = useState(question?.options.join('\n') ?? '')
+  const initial = question?.ideal_answer
+  const [idealBool, setIdealBool] = useState<'' | 'yes' | 'no'>(typeof initial === 'boolean' ? (initial ? 'yes' : 'no') : '')
+  const [idealList, setIdealList] = useState<string[]>(Array.isArray(initial) ? (initial as string[]) : [])
+  const [idealNumber, setIdealNumber] = useState(typeof initial === 'number' ? String(initial) : '')
+  const [knockout, setKnockout] = useState(question?.knockout ?? false)
   const withOptions = questionHasOptions(type)
+  const options = withOptions ? [...new Set(optionsText.split('\n').map((o) => o.trim()).filter(Boolean))] : []
+
+  // ideal answer for the current type (null = this question does not count in the score)
+  const ideal: Json | null =
+    type === 'yes_no' ? (idealBool ? idealBool === 'yes' : null)
+    : type === 'dropdown' || type === 'multiple_choice' ? (idealList.filter((o) => options.includes(o)).length ? idealList.filter((o) => options.includes(o)) : null)
+    : type === 'number' ? (idealNumber.trim() === '' ? null : Number(idealNumber))
+    : null
 
   const save = useMutation({
-    mutationFn: async (values: { title: string; type: string; required: boolean; options: string[] }) =>
+    mutationFn: async (values: { title: string; type: string; required: boolean; options: string[]; ideal_answer: Json | null; knockout: boolean }) =>
       question
         ? unwrap(await supabase.from('questions').update(values).eq('id', question.id))
         : unwrap(await supabase.from('questions').insert({ ...values, template_id: templateId, position: nextPosition })),
@@ -327,10 +354,10 @@ function QuestionDialog({ templateId, question, nextPosition, onClose, onSaved }
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const f = new FormData(e.currentTarget)
-    const options = withOptions
-      ? [...new Set(String(f.get('options') ?? '').split('\n').map((o) => o.trim()).filter(Boolean))]
-      : []
-    save.mutate({ title: String(f.get('title')).trim(), type, required: f.get('required') === 'on', options })
+    save.mutate({
+      title: String(f.get('title')).trim(), type, required: f.get('required') === 'on', options,
+      ideal_answer: ideal, knockout: ideal != null && knockout,
+    })
   }
 
   return (
@@ -360,15 +387,62 @@ function QuestionDialog({ templateId, question, nextPosition, onClose, onSaved }
           <Field label="Predefined answers" htmlFor="q-options" hint="One answer per line.">
             <Textarea
               id="q-options"
-              name="options"
               rows={4}
-              defaultValue={question?.options.join('\n')}
+              value={optionsText}
+              onChange={(e) => setOptionsText(e.target.value)}
               placeholder={'Wolof\nFrench\nEnglish'}
               required
             />
           </Field>
         )}
         <Checkbox name="required" defaultChecked={question?.required ?? true} label="Candidates must answer this question" />
+
+        {SCORABLE.includes(type) && (
+          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div>
+              <p className="text-sm font-medium text-slate-800">Scoring</p>
+              <p className="text-xs text-slate-500">Set the answer you are looking for and this question counts in the candidate's match score.</p>
+            </div>
+            {type === 'yes_no' && (
+              <Field label="Ideal answer" htmlFor="q-ideal">
+                <Select id="q-ideal" value={idealBool} onChange={(e) => setIdealBool(e.target.value as '' | 'yes' | 'no')}>
+                  <option value="">Not scored</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </Select>
+              </Field>
+            )}
+            {(type === 'dropdown' || type === 'multiple_choice') && (
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-medium text-slate-700">
+                  {type === 'dropdown' ? 'Accepted answers' : 'Answers you want ticked'}
+                </legend>
+                {options.length ? (
+                  <div className="flex flex-wrap gap-x-4 gap-y-2">
+                    {options.map((o) => (
+                      <Checkbox key={o} label={o} checked={idealList.includes(o)}
+                        onChange={(e) => setIdealList(e.target.checked ? [...idealList, o] : idealList.filter((x) => x !== o))} />
+                    ))}
+                  </div>
+                ) : <p className="text-xs text-slate-500">Add predefined answers first.</p>}
+                <p className="mt-1.5 text-xs text-slate-500">
+                  {type === 'dropdown' ? 'Full marks if the candidate picks one of these.' : 'Marks in proportion to how many of these are ticked.'} Leave all unticked to not score it.
+                </p>
+              </fieldset>
+            )}
+            {type === 'number' && (
+              <Field label="Minimum value" htmlFor="q-ideal-num" hint="Full marks at or above this value, partial below. Leave empty to not score it.">
+                <Input id="q-ideal-num" type="number" step="any" value={idealNumber} onChange={(e) => setIdealNumber(e.target.value)} placeholder="Not scored" />
+              </Field>
+            )}
+            <Checkbox
+              label="Knockout — flag candidates whose answer does not match"
+              checked={ideal != null && knockout}
+              disabled={ideal == null}
+              onChange={(e) => setKnockout(e.target.checked)}
+            />
+          </div>
+        )}
       </form>
     </Dialog>
   )
