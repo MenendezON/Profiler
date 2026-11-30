@@ -66,7 +66,7 @@ export async function GET(request: Request) {
     }
     const { company, opening } = data
     const place = opening.location ? `${opening.location.city}, ${opening.location.country}` : opening.remote ? 'Télétravail' : ''
-    const description = summarize(opening.description) ||
+    const description = (opening.is_open ? '' : 'Candidatures closes. ') + summarize(opening.description) ||
       `${company.name} recrute : ${opening.title} (${[opening.type, place].filter(Boolean).join(', ')}). Postulez en ligne en quelques minutes.`
     return new Response(render(html, {
       title: `${opening.title} — ${company.name} recrute`,
@@ -74,11 +74,13 @@ export async function GET(request: Request) {
       url: pageUrl,
       image: `${origin}/api/og?slug=${encodeURIComponent(slug)}&id=${encodeURIComponent(id)}`,
       type: 'article',
+      noindex: !opening.is_open, // candidatures closes : on ne la propose plus aux moteurs
       // Offre d'emploi structurée pour Google Emplois
       jsonLd: {
         '@context': 'https://schema.org', '@type': 'JobPosting',
         title: opening.title, description: opening.description || description,
         datePosted: opening.created_at, employmentType: TYPE[opening.type] ?? 'OTHER',
+        ...(opening.closes_at ? { validThrough: `${opening.closes_at}T23:59:59Z` } : {}),
         identifier: { '@type': 'PropertyValue', name: company.name, value: opening.code },
         hiringOrganization: { '@type': 'Organization', name: company.name, ...(company.website ? { sameAs: company.website } : {}) },
         ...(opening.location ? { jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: opening.location.city, addressCountry: opening.location.country } } } : {}),

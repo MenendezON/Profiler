@@ -7,7 +7,7 @@ import { initials, invalidateApplications } from '@/lib/applications'
 import { OPENING_STATUS } from '@/lib/constants'
 import { Alert, Avatar, Button, Dialog, EmptyState, Field, Input, Select, Spinner } from '@/components/ui'
 
-interface MoveResult { moved: number; skipped: string[] }
+interface MoveResult { moved: number; skipped: string[]; final?: string[] }
 
 function useMoveToOpening() {
   const qc = useQueryClient()
@@ -34,6 +34,11 @@ function ResultView({ result, openingTitle, onClose }: { result: MoveResult; ope
             Déjà présents dans cette offre, donc inchangés : {result.skipped.join(', ')}.
           </p>
         )}
+        {!!result.final?.length && (
+          <p className="rounded-lg bg-slate-100 p-3 text-left text-sm text-slate-700">
+            Statut final (embauché ou refusé), donc non déplacés : {result.final.join(', ')}.
+          </p>
+        )}
       </div>
     </Dialog>
   )
@@ -53,7 +58,7 @@ export function MoveToOpeningDialog({ applicationIds, label, excludeOpeningId, o
     queryKey: ['openings', 'options-status'],
     queryFn: async () => unwrap(await supabase.from('openings').select('id, title, code, status').order('created_at', { ascending: false })),
   })
-  const choices = (openings.data ?? []).filter((o) => o.id !== excludeOpeningId)
+  const choices = (openings.data ?? []).filter((o) => o.id !== excludeOpeningId && o.status !== 'archived')
   const title = choices.find((o) => o.id === target)?.title ?? ''
 
   if (move.data) return <ResultView result={move.data} openingTitle={title} onClose={() => { onMoved?.(); onClose() }} />
@@ -62,7 +67,7 @@ export function MoveToOpeningDialog({ applicationIds, label, excludeOpeningId, o
     <Dialog
       open
       onClose={onClose}
-      title="Déplacer vers une offre"
+      title="Choisir une offre"
       footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!target} loading={move.isPending} onClick={() => move.mutate({ ids: applicationIds, openingId: target })}>Déplacer</Button></>}
     >
       <div className="space-y-3">
@@ -88,7 +93,8 @@ export function TalentPoolPicker({ openingId, openingTitle, onClose }: { opening
   const pool = useQuery({
     queryKey: ['talent-pool', 'list'],
     queryFn: async () =>
-      unwrap(await supabase.from('applications').select('*').eq('stage', 'talentpool').order('updated_at', { ascending: false }).limit(500)),
+      // Un candidat déjà embauché sur un autre poste n'est pas proposé.
+      unwrap(await supabase.from('applications').select('*').eq('stage', 'talentpool').eq('already_hired', false).order('updated_at', { ascending: false }).limit(500)),
   })
 
   const rows = useMemo(() => {
@@ -148,7 +154,7 @@ export function TalentPoolPicker({ openingId, openingTitle, onClose }: { opening
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-900">{r.full_name}</p>
                     <p className="truncate text-xs text-slate-500">
-                      {r.email}{r.city ? ` · ${r.city}` : ''}{r.opening_title ? ` · auparavant ${r.opening_title}` : ''}
+                      {r.email}{r.city ? ` · ${r.city}` : ''}{r.opening_title ? ` · auparavant ${r.opening_title}` : r.source === 'Candidature spontanée' ? ' · candidature spontanée' : ''}
                     </p>
                   </div>
                   <span className="hidden text-xs text-slate-500 sm:block">{formatDate(r.updated_at!)}</span>

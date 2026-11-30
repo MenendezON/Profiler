@@ -3,12 +3,13 @@ import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Briefcase, Calendar, CalendarPlus, Check, Copy, Download, ExternalLink, FileText, FolderOpen, Mail, MapPin, MoreHorizontal,
-  Pencil, Phone, Repeat, Trash2, Upload, UserMinus, X,
+  Pencil, Phone, Repeat, RotateCcw, Trash2, Upload, UserMinus, X,
 } from 'lucide-react'
+import { StageActions } from './StageActions'
 import { supabase } from '@/lib/supabase'
 import { formatDate, unwrap } from '@/lib/utils'
 import { Can, useProfile, useRole } from '@/lib/auth'
-import { Constants, type Json, type TablesUpdate } from '@/lib/database.types'
+import { type Json, type TablesUpdate } from '@/lib/database.types'
 import { STAGE_LABELS, questionTypeLabel } from '@/lib/constants'
 import {
   RESUME_ACCEPT, STAGE_TONES, deleteApplicantFiles, initials, invalidateApplications, signedFileUrl,
@@ -24,6 +25,8 @@ import { ScoreBreakdown } from '@/components/Score'
 import { parseScoreDetails } from '@/lib/scoring'
 import { DomainPicker } from '@/components/DomainPicker'
 import { domainLabel, type DomainValue } from '@/lib/domains'
+import { canMove, isFinal } from '@/lib/workflow'
+import { notify } from '@/components/Toaster'
 
 export function CandidateDrawer({ applicationId, onClose, onOpen }: {
   applicationId: string
@@ -32,10 +35,11 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
 }) {
   const qc = useQueryClient()
   const { data: profile } = useProfile()
-  const { canEdit } = useRole()
+  const { canEdit, isAdmin } = useRole()
   const fileInput = useRef<HTMLInputElement>(null)
   const [menu, setMenu] = useState(false)
   const [dialog, setDialog] = useState<'edit' | 'move' | 'schedule' | 'email' | null>(null)
+  const [emailKind, setEmailKind] = useState<'rejection' | 'offer' | undefined>(undefined)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -52,7 +56,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
           .from('opening_applicants')
           .select(`*,
             applicant:applicants(*),
-            opening:openings(id, title, code, status, template:screening_templates(questions(id, title, type, position)))`)
+            opening:openings(id, title, code, status, positions, template:screening_templates(questions(id, title, type, position)))`)
           .eq('id', applicationId)
           .single(),
       )
@@ -79,9 +83,37 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
   const done = () => invalidateApplications(qc)
 
   const patchApp = useMutation({
-    mutationFn: async (values: { stage?: Stage; rating?: number; notes?: string | null }) =>
+    mutationFn: async (values: { stage?: Stage; rating?: number; notes?: string | null; stage_reason?: string | null }) =>
       unwrap(await supabase.from('opening_applicants').update(values).eq('id', applicationId)),
-    onSuccess: done,
+    onSuccess: async (_d, values) => {
+      done()
+      if (!values.stage || !app) return
+      if (values.stage === 'hired' && app.opening) {
+        // Offre pourvue ? On propose de clôturer le recrutement.
+        const { data: counts } = await supabase.from('opening_pipeline_counts').select('stage, total').eq('opening_id', app.opening.id)
+        const hired = counts?.find((c) => c.stage === 'hired')?.total ?? 0
+        const filled = hired >= (app.opening.positions ?? 1)
+        notify({
+          tone: 'celebrate',
+          title: `${a?.first_name} ${a?.last_name} est embauché(e), félicitations !`,
+          description: filled
+            ? `Les ${app.opening.positions ?? 1} poste(s) de « ${app.opening.title} » sont pourvus. Clôturez le recrutement pour informer les autres candidats.`
+            : `${hired} poste(s) pourvu(s) sur ${app.opening.positions ?? 1}.`,
+          next: filled ? { label: 'Clôturer le recrutement', to: `/openings/${app.opening.id}?cloture=1` } : undefined,
+        })
+      } else {
+        notify({ title: `Étape : ${STAGE_LABELS[values.stage]}`, description: values.stage === 'talentpool' ? 'Le candidat pourra être réactivé sur une prochaine offre.' : undefined })
+      }
+    },
+  })
+
+  const reopen = useMutation({
+    mutationFn: async () => {
+      const { data: to, error } = await supabase.rpc('reopen_application', { p_application: applicationId })
+      if (error) throw new Error(error.message)
+      return to
+    },
+    onSuccess: (to) => { done(); notify({ title: 'Candidature rouverte', description: `Elle revient à l'étape « ${STAGE_LABELS[to as Stage]} ».` }) },
   })
 
   const replaceCv = useMutation({
@@ -124,7 +156,8 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
     })
   }
 
-  const err = error ?? patchApp.error ?? replaceCv.error ?? removeApplication.error ?? deleteCandidate.error
+  const alreadyHired = !!data?.others.some((o) => o.stage === 'hired')
+  const err = error ?? patchApp.error ?? reopen.error ?? replaceCv.error ?? removeApplication.error ?? deleteCandidate.error
   const questions = [...(app?.opening?.template?.questions ?? [])].sort((x, y) => x.position - y.position)
   const answers = (app?.answers ?? {}) as Record<string, Json>
 
@@ -147,8 +180,15 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
             {menu && app && (
               <div className="absolute right-8 top-9 z-10 w-56 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm" onMouseLeave={() => setMenu(false)}>
                 <MenuItem icon={Pencil} onClick={() => { setMenu(false); setDialog('edit') }}>Modifier le profil</MenuItem>
-                <MenuItem icon={Repeat} onClick={() => { setMenu(false); setDialog('move') }}>{app.stage === 'talentpool' ? 'Déplacer vers une offre' : 'Déplacer vers une autre offre'}</MenuItem>
-                {app.stage !== 'talentpool' && <MenuItem icon={FolderOpen} onClick={() => { setMenu(false); patchApp.mutate({ stage: 'talentpool' }) }}>Placer dans le vivier</MenuItem>}
+                {!isFinal(app.stage) && (
+                  <MenuItem icon={Repeat} onClick={() => { setMenu(false); setDialog('move') }}>{app.stage === 'talentpool' ? 'Réactiver sur une offre' : 'Déplacer vers une autre offre'}</MenuItem>
+                )}
+                {canMove(app.stage, 'talentpool') && <MenuItem icon={FolderOpen} onClick={() => { setMenu(false); patchApp.mutate({ stage: 'talentpool' }) }}>Placer dans le vivier</MenuItem>}
+                {isFinal(app.stage) && isAdmin && (
+                  <MenuItem icon={RotateCcw} onClick={() => { setMenu(false); reopen.mutate() }}>
+                    {app.stage === 'hired' ? "Annuler l'embauche (erreur)" : 'Rouvrir la candidature (erreur)'}
+                  </MenuItem>
+                )}
                 {!!data?.others.length && (
                   <MenuItem icon={UserMinus} onClick={() => { setMenu(false); confirm('Retirer cette candidature ? Le candidat garde ses autres candidatures.') && removeApplication.mutate() }}>
                     Retirer cette candidature
@@ -183,7 +223,10 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
               <div className="flex items-start gap-4">
                 <Avatar text={initials(a.first_name, a.last_name)} className="size-14 text-lg" />
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-xl font-semibold text-slate-900">{a.first_name} {a.last_name}</h2>
+                  <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-slate-900">
+                    {a.first_name} {a.last_name}
+                    {alreadyHired && <Badge tone="green">Déjà embauché</Badge>}
+                  </h2>
                   <p className="mt-0.5 text-sm text-slate-500">
                     {app.opening ? (
                       <Link to={`/openings/${app.opening.id}`} className="hover:text-brand-700 hover:underline">
@@ -195,7 +238,9 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                 </div>
                 <Can edit>
                   <div className="flex flex-col gap-2">
-                    <Button size="sm" onClick={() => setDialog('schedule')}><CalendarPlus className="size-4" />Planifier un entretien</Button>
+                    {(app.stage === 'new' || app.stage === 'shortlisted' || app.stage === 'interviewed') && (
+                      <Button size="sm" onClick={() => setDialog('schedule')}><CalendarPlus className="size-4" />Planifier un entretien</Button>
+                    )}
                     <Button size="sm" variant="secondary" onClick={() => setDialog('email')}><Mail className="size-4" />Écrire</Button>
                   </div>
                 </Can>
@@ -206,32 +251,25 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3">
                   <p className="text-sm text-brand-800">
                     <FolderOpen className="mr-1.5 inline size-4" />
-                    Dans votre vivier{app.opening ? ` (issu de ${app.opening.title})` : ''}.
+                    {app.source === 'Candidature spontanée' ? 'Candidature spontanée, dans votre vivier' : `Dans votre vivier${app.opening ? ` (issu de ${app.opening.title})` : ''}`}.
+                    {alreadyHired && ' Déjà embauché sur un autre poste.'}
                   </p>
-                  <Button size="sm" onClick={() => setDialog('move')}><Repeat className="size-4" />Déplacer vers une offre</Button>
+                  <Button size="sm" onClick={() => setDialog('move')}><Repeat className="size-4" />Réactiver sur une offre</Button>
                 </div>
               )}
 
-              {/* stage */}
-              <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Étape</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {Constants.public.Enums.applicant_stage.map((s) => (
-                    <button
-                      key={s}
-                      disabled={patchApp.isPending || !canEdit}
-                      onClick={() => s !== app.stage && patchApp.mutate({ stage: s })}
-                      className={
-                        s === app.stage
-                          ? 'rounded-full bg-brand-600 px-3 py-1 text-xs font-medium text-white'
-                          : 'rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 enabled:hover:bg-slate-200 disabled:cursor-default'
-                      }
-                    >
-                      {STAGE_LABELS[s]}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {/* étape : uniquement les transitions autorisées par le workflow */}
+              <StageActions
+                app={{ id: app.id, stage: app.stage, stage_reason: app.stage_reason, previous_stage: app.previous_stage, opening: app.opening }}
+                canEdit={canEdit}
+                isAdmin={isAdmin}
+                busy={patchApp.isPending || reopen.isPending}
+                onMove={(stage, reason) => patchApp.mutate({ stage, stage_reason: reason ?? null })}
+                onReopen={() => reopen.mutate()}
+                onSchedule={() => setDialog('schedule')}
+                onEmail={(kind) => { setEmailKind(kind); setDialog('email') }}
+                onReactivate={() => setDialog('move')}
+              />
 
               {/* contact */}
               <div className="grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
@@ -370,9 +408,9 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
       )}
       {dialog === 'email' && app && a && (
         <SendEmailDialog
-          kind={app.stage === 'rejected' ? 'rejection' : app.stage === 'offered' ? 'offer' : undefined}
+          kind={emailKind ?? (app.stage === 'rejected' ? 'rejection' : app.stage === 'offered' ? 'offer' : undefined)}
           recipient={{ applicationId: app.id, firstName: a.first_name, lastName: a.last_name, email: a.email, jobTitle: app.opening?.title ?? null }}
-          onClose={() => { setDialog(null); qc.invalidateQueries({ queryKey: ['application', applicationId] }) }}
+          onClose={() => { setDialog(null); setEmailKind(undefined); qc.invalidateQueries({ queryKey: ['application', applicationId] }) }}
         />
       )}
       {dialog === 'move' && app && a && (

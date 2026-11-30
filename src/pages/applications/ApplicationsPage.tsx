@@ -4,8 +4,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { ChevronLeft, ChevronRight, Paperclip, Plus, Search, Users, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn, formatDate, unwrap } from '@/lib/utils'
-import { Constants } from '@/lib/database.types'
 import { STAGE_LABELS } from '@/lib/constants'
+import { Constants } from '@/lib/database.types'
 import { ACTIVE_STAGES, STAGE_TONES, initials, invalidateApplications, useMoveStage, type Stage } from '@/lib/applications'
 import { Alert, Avatar, Badge, Button, Card, EmptyState, Input, PageHeader, Select, SkeletonRows, Stars } from '@/components/ui'
 import { CandidateDrawer } from './CandidateDrawer'
@@ -13,6 +13,7 @@ import { MoveToOpeningDialog } from '@/components/MoveToOpening'
 import { ScoreBadge } from '@/components/Score'
 import { DomainPicker } from '@/components/DomainPicker'
 import { domainLabel } from '@/lib/domains'
+import { commonTargets, reasonLabel } from '@/lib/workflow'
 import { Can, useRole } from '@/lib/auth'
 
 const PAGE_SIZE = 25
@@ -120,6 +121,9 @@ export function ApplicationsPage() {
   })
 
   const rows = list.data?.rows ?? []
+  // Actions groupées : seulement les étapes autorisées pour TOUTE la sélection (l'embauche se fait une par une).
+  const selectedRows = rows.filter((r) => selected.has(r.id!))
+  const bulkTargets = commonTargets(selectedRows.map((r) => r.stage!)).filter((s) => s !== 'hired')
   const total = list.data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const allChecked = rows.length > 0 && rows.every((r) => selected.has(r.id!))
@@ -213,8 +217,8 @@ export function ApplicationsPage() {
         <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white">
           <span className="font-medium">{selected.size} sélectionné{selected.size > 1 ? 's' : ''}</span>
           <span className="mx-1 text-slate-500">·</span>
-          <span className="text-slate-300">Passer à</span>
-          {Constants.public.Enums.applicant_stage.map((s) => (
+          <span className="text-slate-300">{bulkTargets.length ? 'Passer à' : 'Aucune étape commune à cette sélection'}</span>
+          {bulkTargets.map((s) => (
             <button
               key={s}
               disabled={move.isPending}
@@ -229,7 +233,7 @@ export function ApplicationsPage() {
             onClick={() => setMovingToOpening(true)}
             className="rounded-md bg-white px-2.5 py-1 text-xs font-medium text-slate-900 hover:bg-slate-100"
           >
-            Déplacer vers une offre…
+            {selectedRows.every((r) => r.stage === 'talentpool') ? 'Réactiver sur une offre…' : 'Déplacer vers une offre…'}
           </button>
           <button onClick={() => setSelected(new Set())} className="ml-auto rounded-md p-1 text-slate-300 hover:bg-white/10" aria-label="Effacer la sélection">
             <X className="size-4" />
@@ -297,6 +301,7 @@ export function ApplicationsPage() {
                         <div className="min-w-0 max-w-56">
                           <p className="flex items-center gap-1.5 font-medium text-slate-900">
                             <span className="truncate">{r.full_name}</span>
+                            {r.already_hired && <span className="shrink-0"><Badge tone="green">Déjà embauché</Badge></span>}
                             {r.resume_path && <Paperclip className="size-3 shrink-0 text-slate-500" aria-label="CV joint" />}
                           </p>
                           <p className="truncate text-xs text-slate-500">{r.email}{r.city ? ` · ${r.city}` : ''}</p>
@@ -319,7 +324,10 @@ export function ApplicationsPage() {
                       )}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3"><ScoreBadge score={r.score} knockout={r.knockout} /></td>
-                    <td className="px-3 py-3"><Badge tone={STAGE_TONES[r.stage!]}>{STAGE_LABELS[r.stage!]}</Badge></td>
+                    <td className="px-3 py-3">
+                      <Badge tone={STAGE_TONES[r.stage!]}>{STAGE_LABELS[r.stage!]}</Badge>
+                      {r.stage === 'rejected' && r.stage_reason && <p className="mt-0.5 max-w-32 truncate text-[11px] text-slate-600">{reasonLabel(r.stage_reason)}</p>}
+                    </td>
                     <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                       <Stars value={r.rating ?? 0} onChange={canEdit ? (rating) => rate.mutate({ id: r.id!, rating }) : undefined} disabled={rate.isPending} />
                     </td>

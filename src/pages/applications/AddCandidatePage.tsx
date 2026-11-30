@@ -8,7 +8,7 @@ import { FileText, Upload, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { unwrap } from '@/lib/utils'
 import { useProfile } from '@/lib/auth'
-import { Constants, type Json, type Tables } from '@/lib/database.types'
+import { type Json, type Tables } from '@/lib/database.types'
 import { STAGE_LABELS } from '@/lib/constants'
 import { RESUME_ACCEPT, invalidateApplications, uploadApplicantFile, validateResume, type Stage } from '@/lib/applications'
 import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, PageSkeleton, Select, Textarea } from '@/components/ui'
@@ -37,6 +37,7 @@ export function AddCandidatePage() {
         await supabase
           .from('openings')
           .select('id, title, code, status, domain, subdomain, template:screening_templates(questions(id, title, type, required, options, position))')
+          .neq('status', 'archived')
           .order('created_at', { ascending: false }),
       ),
   })
@@ -198,9 +199,16 @@ export function AddCandidatePage() {
               </Select>
             </Field>
             <Field label="Étape" htmlFor="stage">
-              <Select id="stage" name="stage" key={openingId ? 'with' : 'without'} defaultValue={openingId ? 'new' : 'talentpool'}>
-                {Constants.public.Enums.applicant_stage.map((s) => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
-              </Select>
+              {openingId ? (
+                <Select id="stage" name="stage" key="with" defaultValue="new">
+                  {(['new', 'shortlisted', 'interviewed', 'offered'] as const).map((s) => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
+                </Select>
+              ) : (
+                <>
+                  <input type="hidden" name="stage" value="talentpool" />
+                  <p id="stage" className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">Vivier — sans offre, le candidat est rangé dans le vivier.</p>
+                </>
+              )}
             </Field>
             <Field label="Domaine" htmlFor="domain" hint={opening ? "Repris de l'offre ; vous pouvez le préciser." : 'Pour retrouver ce candidat dans le vivier.'}>
               <DomainPicker id="domain" value={effectiveDomain} onChange={setDomain} />

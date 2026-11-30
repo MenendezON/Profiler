@@ -6,8 +6,8 @@ import { DraftNotice } from '@/components/DraftNotice'
 import { notify } from '@/components/Toaster'
 import { supabase } from '@/lib/supabase'
 import { unwrap } from '@/lib/utils'
-import { Constants, type Enums, type TablesInsert } from '@/lib/database.types'
-import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, OPENING_STATUS } from '@/lib/constants'
+import { type Enums, type TablesInsert } from '@/lib/database.types'
+import { EDITABLE_OPENING_STATUSES, EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, OPENING_STATUS } from '@/lib/constants'
 import { DomainPicker } from '@/components/DomainPicker'
 import type { DomainValue } from '@/lib/domains'
 import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, PageSkeleton, Select, Textarea } from '@/components/ui'
@@ -97,6 +97,8 @@ export function OpeningFormPage() {
       preferred_skills: preferred,
       min_experience: s('min_experience') === '' ? null : Number(s('min_experience')),
       preferred_cities: cities,
+      closes_at: orNull('closes_at'),
+      positions: Math.max(1, Number(s('positions') || 1)),
     })
   }
 
@@ -209,11 +211,16 @@ export function OpeningFormPage() {
         <div className="space-y-6">
           <Card className="space-y-4 p-6">
             <h2 className="text-sm font-semibold">Visibilité</h2>
+            {o?.status === 'archived' && (
+              <p className="rounded-lg bg-slate-100 p-3 text-xs text-slate-700">
+                Cette offre est <strong>archivée</strong> (recrutement clôturé). Choisissez un statut ci-dessous pour la remettre en service.
+              </p>
+            )}
             <fieldset className="space-y-2">
               <legend className="sr-only">Statut</legend>
-              {Constants.public.Enums.opening_status.map((s) => (
+              {EDITABLE_OPENING_STATUSES.map((s) => (
                 <label key={s} className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
-                  <input type="radio" name="status" value={s} defaultChecked={(o?.status ?? 'unpublished') === s} className="mt-0.5 accent-brand-600" />
+                  <input type="radio" name="status" value={s} required defaultChecked={(o?.status ?? 'unpublished') === s} className="mt-0.5 accent-brand-600" />
                   <span>
                     <span className="block text-sm font-medium">{OPENING_STATUS[s].label}</span>
                     <span className="block text-xs text-slate-500">{OPENING_STATUS[s].hint}</span>
@@ -221,6 +228,17 @@ export function OpeningFormPage() {
                 </label>
               ))}
             </fieldset>
+            <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+              <Field label="Date limite" htmlFor="closes_at" hint="Dernier jour pour postuler. Vide : sans limite.">
+                <Input
+                  id="closes_at" name="closes_at" type="date" defaultValue={o?.closes_at ?? ''}
+                  min={isEdit ? undefined : new Date().toISOString().slice(0, 10)}
+                />
+              </Field>
+              <Field label="Postes à pourvoir" htmlFor="positions" hint="Pour savoir quand l'offre est pourvue.">
+                <Input id="positions" name="positions" type="number" min={1} max={999} step={1} required defaultValue={o?.positions ?? 1} />
+              </Field>
+            </div>
           </Card>
 
           <Card className="space-y-3 p-6">

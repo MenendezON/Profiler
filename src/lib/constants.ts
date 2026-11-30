@@ -25,7 +25,11 @@ export const OPENING_STATUS: Record<Enums<'opening_status'>, { label: string; to
   published: { label: 'Publiée', tone: 'green', hint: 'Visible sur votre page carrières' },
   internal: { label: 'Interne', tone: 'blue', hint: 'Visible uniquement par le personnel' },
   unpublished: { label: 'Brouillon', tone: 'slate', hint: 'Non publiée — invisible pour tous' },
+  archived: { label: 'Archivée', tone: 'slate', hint: 'Recrutement clôturé — consultable en interne' },
 }
+
+/** Statuts proposés à la création / modification d'une offre (l'archivage se fait à la clôture). */
+export const EDITABLE_OPENING_STATUSES = ['published', 'internal', 'unpublished'] as const
 
 export const STAGE_LABELS: Record<Enums<'applicant_stage'>, string> = {
   new: 'Nouveau',

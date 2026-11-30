@@ -19,6 +19,7 @@ export interface PublicOpening {
   opening: {
     id: string; title: string; code: string; description: string; type: string; remote: boolean
     experience: string; domain: string; subdomain: string; created_at: string
+    closes_at: string | null; is_open: boolean
     department: string | null; location: { name: string; city: string; country: string } | null
   }
 }

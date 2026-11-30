@@ -31,6 +31,7 @@ const ApplicationsPage = page(() => import('@/pages/applications/ApplicationsPag
 const AddCandidatePage = page(() => import('@/pages/applications/AddCandidatePage'), 'AddCandidatePage')
 const CareersPage = page(() => import('@/pages/careers/CareersPage'), 'CareersPage')
 const JobPage = page(() => import('@/pages/careers/JobPage'), 'JobPage')
+const SpontaneousPage = page(() => import('@/pages/careers/SpontaneousPage'), 'SpontaneousPage')
 const InterviewsPage = page(() => import('@/pages/InterviewsPage'), 'InterviewsPage')
 const UsersPage = page(() => import('@/pages/settings/UsersPage'), 'UsersPage')
 const ProfilePage = page(() => import('@/pages/settings/ProfilePage'), 'ProfilePage')
@@ -73,6 +74,7 @@ const router = createBrowserRouter([
       // site carrières public (sans compte)
       { path: '/careers/:slug', element: <CareersPage /> },
       { path: '/careers/:slug/jobs/:openingId', element: <JobPage /> },
+      { path: '/careers/:slug/candidature-spontanee', element: <SpontaneousPage /> },
       {
         element: <RequireAuth />,
         errorElement: <RouteError />,

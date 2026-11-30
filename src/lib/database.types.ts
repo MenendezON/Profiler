@@ -409,6 +409,8 @@ export type Database = {
           source: string
           stage: Database["public"]["Enums"]["applicant_stage"]
           updated_at: string
+          stage_reason: string | null
+          previous_stage: Database["public"]["Enums"]["applicant_stage"] | null
         }
         Insert: {
           answers?: Json
@@ -425,6 +427,8 @@ export type Database = {
           source?: string
           stage?: Database["public"]["Enums"]["applicant_stage"]
           updated_at?: string
+          stage_reason?: string | null
+          previous_stage?: Database["public"]["Enums"]["applicant_stage"] | null
         }
         Update: {
           answers?: Json
@@ -441,6 +445,8 @@ export type Database = {
           source?: string
           stage?: Database["public"]["Enums"]["applicant_stage"]
           updated_at?: string
+          stage_reason?: string | null
+          previous_stage?: Database["public"]["Enums"]["applicant_stage"] | null
         }
         Relationships: [
           {
@@ -482,6 +488,8 @@ export type Database = {
           title: string
           type: string
           updated_at: string
+          closes_at: string | null
+          positions: number
         }
         Insert: {
           code?: string
@@ -505,6 +513,8 @@ export type Database = {
           title: string
           type?: string
           updated_at?: string
+          closes_at?: string | null
+          positions?: number
         }
         Update: {
           code?: string
@@ -528,6 +538,8 @@ export type Database = {
           title?: string
           type?: string
           updated_at?: string
+          closes_at?: string | null
+          positions?: number
         }
         Relationships: [
           {
@@ -747,6 +759,9 @@ export type Database = {
           stage: Database["public"]["Enums"]["applicant_stage"] | null
           subdomain: string | null
           updated_at: string | null
+          stage_reason: string | null
+          previous_stage: Database["public"]["Enums"]["applicant_stage"] | null
+          already_hired: boolean | null
         }
         Relationships: []
       }
@@ -845,6 +860,16 @@ export type Database = {
       login_attempt: { Args: { p_email: string; p_password: string }; Returns: Json }
       hook_password_verification_attempt: { Args: { event: Json }; Returns: Json }
       get_sitemap: { Args: never; Returns: Json }
+      close_opening: { Args: { p_opening: string; p_to_pool?: string[]; p_to_reject?: string[]; p_archive?: boolean }; Returns: Json }
+      reopen_application: { Args: { p_application: string }; Returns: Database["public"]["Enums"]["applicant_stage"] }
+      submit_spontaneous_application: {
+        Args: {
+          p_slug: string; p_first_name: string; p_last_name: string; p_email: string; p_phone: string; p_city: string
+          p_experience: number; p_resume_path: string; p_cover_letter_path?: string; p_skills?: string[]
+          p_domain?: string; p_subdomain?: string; p_message?: string; p_website?: string; p_elapsed_ms?: number
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       applicant_stage:
@@ -865,7 +890,7 @@ export type Database = {
       interview_decision: "hire" | "maybe" | "no_hire"
       interview_status: "scheduled" | "completed" | "cancelled"
       interview_type: "in_person" | "phone" | "video"
-      opening_status: "published" | "internal" | "unpublished"
+      opening_status: "published" | "internal" | "unpublished" | "archived"
       user_role: "admin" | "recruiter" | "viewer"
     }
     CompositeTypes: {
@@ -895,7 +920,7 @@ export const Constants = {
       interview_decision: ["hire", "maybe", "no_hire"],
       interview_status: ["scheduled", "completed", "cancelled"],
       interview_type: ["in_person", "phone", "video"],
-      opening_status: ["published", "internal", "unpublished"],
+      opening_status: ["published", "internal", "unpublished", "archived"],
       user_role: ["admin", "recruiter", "viewer"],
     },
   },

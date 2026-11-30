@@ -5,7 +5,7 @@ import { ArrowLeft, Briefcase, CalendarCheck, FileText, Mail, PartyPopper, Searc
 import { supabase } from '@/lib/supabase'
 import type { Json } from '@/lib/database.types'
 import { RESUME_ACCEPT, validateResume } from '@/lib/applications'
-import { fetchPublicOpening, uploadApplicationFile, type PublicQuestion } from '@/lib/careers'
+import { fetchPublicOpening, longDate, spontaneousUrl, uploadApplicationFile, type PublicQuestion } from '@/lib/careers'
 import { formatDate } from '@/lib/utils'
 import { Alert, Badge, Button, Card, Checkbox, EmptyState, ErrorState, Field, FieldError, Input, Select, Skeleton, SkeletonRows, Textarea } from '@/components/ui'
 import { usePageMeta } from '@/lib/meta'
@@ -34,6 +34,7 @@ export function JobPage() {
     description: summarize(data.opening.description) ||
       `${data.company.name} recrute : ${data.opening.title} (${data.opening.type}${data.opening.location ? `, ${data.opening.location.city}` : ''}). Postulez en ligne.`,
     image: `${window.location.origin}/api/og?slug=${encodeURIComponent(slug)}&id=${encodeURIComponent(openingId)}`,
+    noindex: !data.opening.is_open,
   } : isLoading ? null : { title: 'Offre indisponible', noindex: true })
 
   const apply = useMutation({
@@ -128,6 +129,26 @@ export function JobPage() {
 
   const { company, opening, questions } = data
 
+  if (!opening.is_open && !apply.isSuccess) {
+    return (
+      <CareersShell companyName={company.name} slug={slug} website={company.website}>
+        <Card>
+          <EmptyState
+            icon={<Briefcase className="size-5" />}
+            title={`Les candidatures sont closes pour « ${opening.title} »`}
+            description={opening.closes_at ? `La date limite était le ${longDate(opening.closes_at)}. Découvrez nos autres postes, ou laissez-nous votre CV pour les prochaines offres.` : 'Découvrez nos autres postes.'}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link to={`/careers/${slug}`}><Button>Voir les postes ouverts</Button></Link>
+                <Link to={spontaneousUrl(slug)}><Button variant="secondary">Candidature spontanée</Button></Link>
+              </div>
+            }
+          />
+        </Card>
+      </CareersShell>
+    )
+  }
+
   if (apply.isSuccess) {
     return (
       <CareersShell companyName={company.name} slug={slug} website={company.website}>
@@ -162,7 +183,10 @@ export function JobPage() {
           {opening.experience && <Badge>{opening.experience}</Badge>}
         </div>
         <div className="mt-3"><OpeningMeta o={opening} /></div>
-        <p className="mt-2 text-xs text-slate-500">Réf. {opening.code} · publiée le {formatDate(opening.created_at)}</p>
+        <p className="mt-2 text-xs text-slate-500">
+          Réf. {opening.code} · publiée le {formatDate(opening.created_at)}
+          {opening.closes_at && <> · <strong className="font-semibold text-slate-700">candidatures jusqu’au {longDate(opening.closes_at)}</strong></>}
+        </p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-5">
@@ -242,7 +266,7 @@ function summarize(text: string) {
   return t.length > 160 ? `${t.slice(0, 157).replace(/\s+\S*$/, '')}…` : t
 }
 
-function FilePick({ label, file, onPick, onClear }: { label: string; file: File | null; onPick: (e: React.ChangeEvent<HTMLInputElement>) => void; onClear: () => void }) {
+export function FilePick({ label, file, onPick, onClear }: { label: string; file: File | null; onPick: (e: React.ChangeEvent<HTMLInputElement>) => void; onClear: () => void }) {
   return (
     <div>
       <p className="mb-1.5 text-sm font-medium text-slate-700">{label}</p>

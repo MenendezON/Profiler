@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { unwrap, cn } from '@/lib/utils'
 import { useProfile } from '@/lib/auth'
 import { Constants, type Tables } from '@/lib/database.types'
+import { canMove } from '@/lib/workflow'
 import { STAGE_LABELS } from '@/lib/constants'
 import type { Stage } from '@/lib/applications'
 import {
@@ -261,7 +262,9 @@ export function FeedbackDialog({ interview, onClose }: { interview: InterviewRow
   const qc = useQueryClient()
   const [decision, setDecision] = useState<InterviewDecision | null>(interview.decision)
   const [rating, setRating] = useState(interview.rating ?? 0)
-  const next = decision ? NEXT_STAGE[decision] : undefined
+  // Seulement si le workflow l'autorise depuis l'étape actuelle (ex. pas d'offre sans être passé en entretien)
+  const proposed = decision ? NEXT_STAGE[decision] : undefined
+  const next = proposed && interview.stage && canMove(interview.stage, proposed) ? proposed : undefined
 
   const save = useMutation({
     mutationFn: async (f: FormData) => {

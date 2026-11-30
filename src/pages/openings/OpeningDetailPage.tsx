@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Briefcase, Building2, ClipboardList, ExternalLink, FolderOpen, Gauge, Globe, MapPin, Paperclip, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react'
+import { Archive, Briefcase, Building2, ClipboardList, ExternalLink, FolderOpen, Gauge, Globe, MapPin, Paperclip, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn, formatDate, unwrap } from '@/lib/utils'
-import { Constants, type Enums } from '@/lib/database.types'
-import { OPENING_STATUS, STAGE_LABELS, questionTypeLabel } from '@/lib/constants'
+import { type Enums } from '@/lib/database.types'
+import { EDITABLE_OPENING_STATUSES, OPENING_STATUS, STAGE_LABELS, questionTypeLabel } from '@/lib/constants'
 import { Alert, Avatar, Badge, Button, Card, EmptyState, ErrorState, PageHeader, PageSkeleton, SkeletonRows, Stars } from '@/components/ui'
 import { STAGE_TONES, initials, type Stage } from '@/lib/applications'
 import { CandidateDrawer } from '../applications/CandidateDrawer'
 import { TalentPoolPicker } from '@/components/MoveToOpening'
 import { notify } from '@/components/Toaster'
+import { CloseOpeningDialog } from '@/components/CloseOpeningDialog'
 import { BackTo } from '../settings/LocationsPages'
 import { CopyField } from '@/components/CopyField'
 import { Can, useProfile, useRole } from '@/lib/auth'
@@ -34,6 +35,7 @@ export function OpeningDetailPage() {
   const openId = params.get('application')
   const [stageFilter, setStageFilter] = useState<Stage | 'all'>('all')
   const [picking, setPicking] = useState(false)
+  const [closing, setClosing] = useState(false)
   const [sort, setSort] = useState<'score' | 'recent'>('score')
   const setApplication = (appId: string | null) => {
     const next = new URLSearchParams(params)
@@ -117,6 +119,17 @@ export function OpeningDetailPage() {
   }))
   const knockouts = scored.filter((c) => c.knockout).length
   const st = OPENING_STATUS[o.status]
+  const archived = o.status === 'archived'
+  const hiredCount = counts.hired ?? 0
+  const today = new Date().toISOString().slice(0, 10)
+  const deadlinePassed = !!o.closes_at && o.closes_at < today
+  const filled = hiredCount >= o.positions
+  const activeCount = (counts.new ?? 0) + (counts.shortlisted ?? 0) + (counts.interviewed ?? 0) + (counts.offered ?? 0)
+  const showClosing = closing || (params.get('cloture') === '1' && !archived && canEdit)
+  const stopClosing = () => {
+    setClosing(false)
+    if (params.get('cloture')) { const next = new URLSearchParams(params); next.delete('cloture'); setParams(next, { replace: true }) }
+  }
 
   return (
     <>
@@ -126,7 +139,7 @@ export function OpeningDetailPage() {
         description={`${o.code} · créée le ${formatDate(o.created_at)}${o.author ? ` par ${o.author.first_name} ${o.author.last_name}` : ''}`}
         actions={
           <Can edit>
-            <Link to={`/applications/new?opening=${o.id}`}><Button><UserPlus className="size-4" />Ajouter un candidat</Button></Link>
+            {!archived && <Link to={`/applications/new?opening=${o.id}`}><Button><UserPlus className="size-4" />Ajouter un candidat</Button></Link>}
             <Link to="/openings/new"><Button variant="secondary"><Plus className="size-4" />Nouvelle offre</Button></Link>
             <Link to="edit"><Button variant="secondary"><Pencil className="size-4" />Modifier</Button></Link>
             <Button
@@ -148,6 +161,22 @@ export function OpeningDetailPage() {
         }
       />
       {(setStatus.error || remove.error) && <div className="mb-4"><Alert>{(setStatus.error ?? remove.error)!.message}</Alert></div>}
+
+      {archived ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-800">
+          <span className="inline-flex items-center gap-2"><Archive className="size-4" />Offre archivée : recrutement clôturé. Elle reste consultable ici, en lecture seule.</span>
+          <Can edit><Button size="sm" variant="secondary" loading={setStatus.isPending} onClick={() => setStatus.mutate('unpublished')}>Désarchiver (brouillon)</Button></Can>
+        </div>
+      ) : (filled || deadlinePassed) && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-slate-800">
+          <span>
+            <strong>{filled ? 'Offre pourvue' : 'Date limite dépassée'}</strong>
+            {filled ? ` : ${hiredCount} embauché(s) sur ${o.positions} poste(s).` : ` depuis le ${formatDate(o.closes_at!)} : l'offre n'est plus proposée au public.`}
+            {activeCount ? ` ${activeCount} candidat(s) encore en cours.` : ''}
+          </span>
+          <Can edit><Button size="sm" onClick={() => setClosing(true)}><Archive className="size-4" />Clôturer le recrutement</Button></Can>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
@@ -207,7 +236,7 @@ export function OpeningDetailPage() {
                 action={stageFilter === 'all' && canEdit ? (
                   <div className="flex flex-wrap justify-center gap-2">
                     <Link to={`/applications/new?opening=${o.id}`}><Button size="sm"><UserPlus className="size-4" />Ajouter un candidat</Button></Link>
-                    <Button size="sm" variant="secondary" onClick={() => setPicking(true)}><FolderOpen className="size-4" />Ajouter depuis le vivier</Button>
+                    <Button size="sm" variant="secondary" onClick={() => setPicking(true)} disabled={archived}><FolderOpen className="size-4" />Ajouter depuis le vivier</Button>
                   </div>
                 ) : undefined}
               />
@@ -300,7 +329,7 @@ export function OpeningDetailPage() {
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <Can edit>
-                <Button size="sm" onClick={() => setPicking(true)} disabled={!pool.data}><Plus className="size-4" />Ajouter depuis le vivier</Button>
+                <Button size="sm" onClick={() => setPicking(true)} disabled={!pool.data || archived}><Plus className="size-4" />Ajouter depuis le vivier</Button>
               </Can>
               <Link to="/applications?stage=talentpool"><Button size="sm" variant="ghost">Voir le vivier</Button></Link>
             </div>
@@ -316,13 +345,20 @@ export function OpeningDetailPage() {
                 <CopyField value={jobUrl(profile.company.slug, o.id)} label="Lien de candidature" />
               </div>
             )}
-            <Can edit><div className="mt-4 flex flex-wrap gap-2">
-              {Constants.public.Enums.opening_status.filter((s) => s !== o.status).map((s) => (
+            {!archived && (o.closes_at || o.positions > 1 || hiredCount > 0) && (
+              <p className="mt-2 text-xs text-slate-600">
+                {o.closes_at && <>Candidatures {deadlinePassed ? 'closes depuis' : 'jusqu’au'} {formatDate(o.closes_at)}. </>}
+                {hiredCount}/{o.positions} poste(s) pourvu(s).
+              </p>
+            )}
+            {!archived && <Can edit><div className="mt-4 flex flex-wrap gap-2">
+              {EDITABLE_OPENING_STATUSES.filter((s) => s !== o.status).map((s) => (
                 <Button key={s} size="sm" variant="secondary" loading={setStatus.isPending && setStatus.variables === s} onClick={() => setStatus.mutate(s)}>
                   Passer en « {OPENING_STATUS[s].label.toLowerCase()} »
                 </Button>
               ))}
-            </div></Can>
+              <Button size="sm" variant="ghost" onClick={() => setClosing(true)}><Archive className="size-4" />Clôturer et archiver</Button>
+            </div></Can>}
           </Card>
 
           <Card className="p-5">
@@ -334,6 +370,8 @@ export function OpeningDetailPage() {
               <Row label="Contrat">{o.type}</Row>
               <Row label="Expérience">{o.experience || '—'}</Row>
               <Row label="Domaine">{o.domain ? domainLabel(o) : '—'}</Row>
+              <Row label="Date limite">{o.closes_at ? formatDate(o.closes_at) : 'Aucune'}</Row>
+              <Row label="Postes">{o.positions}</Row>
             </dl>
           </Card>
 
@@ -365,6 +403,9 @@ export function OpeningDetailPage() {
         </div>
       </div>
       {openId && <CandidateDrawer applicationId={openId} onClose={() => setApplication(null)} onOpen={setApplication} />}
+      {showClosing && !archived && (
+        <CloseOpeningDialog opening={{ id: o.id, title: o.title, positions: o.positions }} candidates={all} onClose={stopClosing} />
+      )}
       {picking && <TalentPoolPicker openingId={o.id} openingTitle={o.title} onClose={() => setPicking(false)} />}
     </>
   )

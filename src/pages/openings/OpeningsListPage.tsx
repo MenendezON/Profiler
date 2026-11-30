@@ -28,16 +28,17 @@ export function OpeningsListPage() {
     queryFn: async () => {
       let query = supabase
         .from('openings')
-        .select('id, title, code, status, type, remote, created_at, location:locations(name, city), department:departments(name), opening_applicants(count)')
+        .select('id, title, code, status, type, remote, created_at, closes_at, location:locations(name, city), department:departments(name), opening_applicants(count)')
         .order('created_at', { ascending: false })
-      if (status !== 'all') query = query.eq('status', status)
+      // « En cours » : tout sauf les offres archivées (onglet dédié)
+      query = status === 'all' ? query.neq('status', 'archived') : query.eq('status', status)
       return unwrap(await query)
     },
   })
 
   const countFor = (s: StatusFilter) =>
     s === 'all'
-      ? (counts.data ?? []).reduce((a, r) => a + (r.total ?? 0), 0)
+      ? (counts.data ?? []).filter((r) => r.status !== 'archived').reduce((a, r) => a + (r.total ?? 0), 0)
       : (counts.data ?? []).find((r) => r.status === s)?.total ?? 0
 
   const needle = q.trim().toLowerCase()
@@ -52,6 +53,7 @@ export function OpeningsListPage() {
     setParams(next, { replace: true })
   }
 
+  const today = new Date().toISOString().slice(0, 10)
   const tabs: StatusFilter[] = ['all', ...Constants.public.Enums.opening_status]
 
   return (
@@ -73,7 +75,7 @@ export function OpeningsListPage() {
                 status === t ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900',
               )}
             >
-              {t === 'all' ? 'Toutes' : OPENING_STATUS[t].label}
+              {t === 'all' ? 'En cours' : OPENING_STATUS[t].label}
               <span className="ml-1.5 text-xs text-slate-500 tabular-nums">{countFor(t)}</span>
             </button>
           ))}
@@ -111,6 +113,7 @@ export function OpeningsListPage() {
                       <div className="flex items-center gap-2">
                         <p className="truncate font-medium text-slate-900">{o.title}</p>
                         <Badge tone={st.tone}>{st.label}</Badge>
+                        {o.status === 'published' && o.closes_at && o.closes_at < today && <Badge tone="amber">Date limite dépassée</Badge>}
                       </div>
                       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                         <span className="font-mono">{o.code}</span>
@@ -118,6 +121,7 @@ export function OpeningsListPage() {
                         {o.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3" />{o.location.name}</span>}
                         {o.remote && <span className="inline-flex items-center gap-1"><Globe className="size-3" />Télétravail</span>}
                         <span>{o.type}</span>
+                        {o.closes_at && o.status !== 'archived' && <span>Jusqu’au {formatDate(o.closes_at)}</span>}
                       </p>
                     </div>
                     <div className="text-right">

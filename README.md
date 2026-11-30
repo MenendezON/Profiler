@@ -107,6 +107,12 @@ Every application gets a **0–100 match score** against its opening, computed i
 
 Regenerate types after schema changes: `npm run gen:types` (needs the Supabase CLI and `supabase login`).
 
+## Workflow de recrutement
+
+Statuts : Nouveau → Présélectionné → Entretien → Offre → **Embauché** (final) ; **Refusé** (final, avec motif) depuis toute étape en cours ; **Vivier** depuis toute étape en cours, réactivable sur une offre (retour à Nouveau). Candidature spontanée → Vivier. Les transitions sont imposées par la base ; l'interface ne propose que les actions possibles. Date limite de candidature et nombre de postes par offre ; clôture avec vivier/refus des candidats restants, archivage et e-mails groupés.
+
+Détail, tableau des transitions et schéma : [docs/workflow-recrutement.md](docs/workflow-recrutement.md).
+
 ## Mise en production
 
 ### Hébergement (Vercel)
@@ -169,5 +175,6 @@ Toutes les pages ont un LCP < 2,5 s. Pages chargées à la demande (`React.lazy`
 | Email templates: EN + FR defaults per company, editor with placeholders and live preview, "Email" from the candidate panel, interview invitation/cancellation use them | ✅ |
 | Opening page: add candidate / new opening without leaving, candidate list with in-page panel, company talent pool card + "Add from talent pool"; move talent-pool candidates to an opening (panel, bulk bar) via `move_to_opening()` | ✅ |
 | Candidate scoring: criteria on the opening, ideal answers + knockout on screening questions, skills on the careers form, match score + breakdown, sort by best match, score filter | ✅ |
+| Recruitment workflow: enforced stage transitions, rejection reasons, hire protection + admin reopen, application deadline, positions, closing wizard (talent pool / reject, archive, bulk emails), spontaneous applications → talent pool | ✅ |
 | Production readiness: legal pages, cookie consent + analytics, meta/OG per offer, sitemap/robots, security headers, login lockout, idle logout, anti-spam, UI states, inline validation, a11y/contrast, code splitting | ✅ |
 | Reports: KPIs, hiring funnel (uses stage history), applications per week, sources, interviews, per-opening table, CSV export | ✅ |

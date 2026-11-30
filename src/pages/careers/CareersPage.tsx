@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Briefcase, Building2, ChevronRight, Globe, Layers, MapPin, Search } from 'lucide-react'
-import { fetchCareersPage, type PublicOpeningSummary } from '@/lib/careers'
+import { Briefcase, Building2, CalendarClock, ChevronRight, Globe, Layers, MapPin, Search, Send } from 'lucide-react'
+import { fetchCareersPage, longDate, spontaneousUrl, type PublicOpeningSummary } from '@/lib/careers'
 import { formatDate } from '@/lib/utils'
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Select, Skeleton, SkeletonRows } from '@/components/ui'
 import { PublicFooter } from '@/components/PublicChrome'
@@ -38,6 +38,7 @@ export function OpeningMeta({ o }: { o: PublicOpeningSummary }) {
       {o.department && <span className="inline-flex items-center gap-1"><Building2 className="size-3.5" />{o.department}</span>}
       <span className="inline-flex items-center gap-1"><Briefcase className="size-3.5" />{o.type}</span>
       {o.domain && <span className="inline-flex items-center gap-1"><Layers className="size-3.5" />{o.subdomain || o.domain}</span>}
+      {o.closes_at && <span className="inline-flex items-center gap-1"><CalendarClock className="size-3.5" />Jusqu’au {longDate(o.closes_at)}</span>}
     </p>
   )
 }
@@ -100,8 +101,11 @@ export function CareersPage() {
         <p className="mt-2 text-slate-600">
           {data.openings.length
             ? `${data.openings.length} poste${data.openings.length > 1 ? 's' : ''} ouvert${data.openings.length > 1 ? 's' : ''}. Trouvez celui qui vous correspond et postulez en quelques minutes.`
-            : "Aucun poste n'est ouvert pour le moment. Revenez bientôt."}
+            : "Aucun poste n'est ouvert pour le moment. Vous pouvez tout de même nous envoyer votre candidature : nous vous contacterons dès qu'un poste correspondra à votre profil."}
         </p>
+        {!data.openings.length && (
+          <Link to={spontaneousUrl(slug)} className="mt-6 inline-block"><Button><Send className="size-4" />Envoyer une candidature spontanée</Button></Link>
+        )}
       </div>
 
       {data.openings.length > 3 && (
@@ -148,6 +152,13 @@ export function CareersPage() {
             />
           )}
         </Card>
+      )}
+
+      {!!data.openings.length && (
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-slate-300 px-5 py-4">
+          <p className="text-sm text-slate-700"><strong>Aucun poste ne vous correspond ?</strong> Laissez-nous votre CV, nous penserons à vous pour les prochaines offres.</p>
+          <Link to={spontaneousUrl(slug)} className="text-sm font-medium text-brand-700 hover:underline">Candidature spontanée →</Link>
+        </div>
       )}
     </CareersShell>
   )
