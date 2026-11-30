@@ -10,7 +10,8 @@ export interface PublicOpeningSummary {
   type: string
   remote: boolean
   experience: string
-  industry: string
+  domain: string
+  subdomain: string
   created_at: string
   department: string | null
   location: PublicLocation | null
@@ -52,7 +53,7 @@ export async function uploadApplicationFile(companyId: string, folder: string, f
   const ext = file.name.split('.').pop()?.toLowerCase() ?? 'pdf'
   const path = `${companyId}/applications/${folder}/${kind}.${ext}`
   const { error } = await supabase.storage.from(RESUME_BUCKET).upload(path, file, { contentType: file.type || undefined, upsert: false })
-  if (error) throw new Error('We could not upload your file. Please check it is a PDF, Word document or image under 10 MB and try again.')
+  if (error) throw new Error("Nous n'avons pas pu envoyer votre fichier. Vérifiez qu'il s'agit d'un PDF, d'un document Word ou d'une image de moins de 10 Mo, puis réessayez.")
   return path
 }
 

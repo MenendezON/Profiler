@@ -30,9 +30,9 @@ export function LocationsListPage() {
     <>
       <BackToSettings />
       <PageHeader
-        title="Locations"
-        description="Offices and sites your openings can be attached to."
-        actions={<Can admin><Link to="new"><Button><Plus className="size-4" />Add location</Button></Link></Can>}
+        title="Sites"
+        description="Bureaux et sites auxquels rattacher vos offres."
+        actions={<Can admin><Link to="new"><Button><Plus className="size-4" />Ajouter un site</Button></Link></Can>}
       />
       {error && <Alert>{error.message}</Alert>}
       {remove.error && <Alert>{remove.error.message}</Alert>}
@@ -42,19 +42,19 @@ export function LocationsListPage() {
         ) : !data?.length ? (
           <EmptyState
             icon={<MapPin className="size-5" />}
-            title="No locations yet"
-            description="Add your first office so you can attach it to job openings."
-            action={<Can admin><Link to="new"><Button size="sm"><Plus className="size-4" />Add location</Button></Link></Can>}
+            title="Aucun site pour le moment"
+            description="Ajoutez votre premier site pour pouvoir y rattacher des offres."
+            action={<Can admin><Link to="new"><Button size="sm"><Plus className="size-4" />Ajouter un site</Button></Link></Can>}
           />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-5 py-3 font-medium">Name</th>
-                  <th className="px-5 py-3 font-medium">Address</th>
-                  <th className="px-5 py-3 font-medium">City</th>
-                  <th className="px-5 py-3 font-medium">Country</th>
+                  <th className="px-5 py-3 font-medium">Nom</th>
+                  <th className="px-5 py-3 font-medium">Adresse</th>
+                  <th className="px-5 py-3 font-medium">Ville</th>
+                  <th className="px-5 py-3 font-medium">Pays</th>
                   <th className="px-5 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -67,13 +67,13 @@ export function LocationsListPage() {
                     <td className="px-5 py-3 text-slate-600">{l.country}</td>
                     <td className="px-5 py-3">
                       <div className={cn('flex justify-end gap-1', !isAdmin && 'hidden')}>
-                        <Link to={`${l.id}/edit`} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Edit">
+                        <Link to={`${l.id}/edit`} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Modifier">
                           <Pencil className="size-4" />
                         </Link>
                         <button
-                          title="Delete"
+                          title="Supprimer"
                           className="rounded-md p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
-                          onClick={() => confirm(`Delete “${l.name}”? Openings at this location will keep existing without one.`) && remove.mutate(l.id)}
+                          onClick={() => confirm(`Supprimer « ${l.name} » ? Les offres rattachées à ce site seront conservées, sans site.`) && remove.mutate(l.id)}
                         >
                           <Trash2 className="size-4" />
                         </button>
@@ -125,34 +125,34 @@ export function LocationFormPage() {
 
   return (
     <>
-      <BackTo to="/settings/locations" label="Locations" />
-      <PageHeader title={isEdit ? 'Edit location' : 'New location'} />
+      <BackTo to="/settings/locations" label="Sites" />
+      <PageHeader title={isEdit ? 'Modifier le site' : 'Nouveau site'} />
       <Card className="max-w-2xl p-6">
         <form onSubmit={onSubmit} className="space-y-4">
           {(save.error || existing.error) && <Alert>{(save.error ?? existing.error)!.message}</Alert>}
-          <Field label="Name" htmlFor="name">
-            <Input id="name" name="name" defaultValue={l?.name} placeholder="Dakar office" required />
+          <Field label="Nom" htmlFor="name">
+            <Input id="name" name="name" defaultValue={l?.name} placeholder="Siège de Dakar" required />
           </Field>
-          <Field label="Address" htmlFor="address">
+          <Field label="Adresse" htmlFor="address">
             <Input id="address" name="address" defaultValue={l?.address} placeholder="Ngor-Almadies, Lot 35" required />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="City" htmlFor="city">
+            <Field label="Ville" htmlFor="city">
               <Input id="city" name="city" defaultValue={l?.city} required />
             </Field>
-            <Field label="Region / State" htmlFor="state">
+            <Field label="Région" htmlFor="state">
               <Input id="state" name="state" defaultValue={l?.state} required />
             </Field>
-            <Field label="Country" htmlFor="country">
-              <Input id="country" name="country" defaultValue={l?.country ?? 'Senegal'} required />
+            <Field label="Pays" htmlFor="country">
+              <Input id="country" name="country" defaultValue={l?.country ?? 'Sénégal'} required />
             </Field>
-            <Field label="Postal code" htmlFor="postal_code">
+            <Field label="Code postal" htmlFor="postal_code">
               <Input id="postal_code" name="postal_code" defaultValue={l?.postal_code} />
             </Field>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Link to="/settings/locations"><Button type="button" variant="secondary">Cancel</Button></Link>
-            <Button type="submit" loading={save.isPending}>{isEdit ? 'Save changes' : 'Create location'}</Button>
+            <Link to="/settings/locations"><Button type="button" variant="secondary">Annuler</Button></Link>
+            <Button type="submit" loading={save.isPending}>{isEdit ? 'Enregistrer' : 'Créer le site'}</Button>
           </div>
         </form>
       </Card>
@@ -168,4 +168,4 @@ export function BackTo({ to, label }: { to: string; label: string }) {
   )
 }
 
-const BackToSettings = () => <BackTo to="/settings" label="Settings" />
+const BackToSettings = () => <BackTo to="/settings" label="Paramètres" />

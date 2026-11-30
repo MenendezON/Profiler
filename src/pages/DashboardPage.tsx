@@ -66,13 +66,13 @@ function UpcomingInterviews() {
   return (
     <Card>
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-        <h2 className="text-sm font-semibold text-slate-900">Upcoming interviews</h2>
-        <Link to="/interviews" className="text-xs font-medium text-brand-600 hover:underline">See all</Link>
+        <h2 className="text-sm font-semibold text-slate-900">Entretiens à venir</h2>
+        <Link to="/interviews" className="text-xs font-medium text-brand-600 hover:underline">Tout voir</Link>
       </div>
       {isLoading ? (
         <div className="p-5"><Spinner /></div>
       ) : !data?.length ? (
-        <p className="flex items-center gap-2 px-5 py-6 text-sm text-slate-500"><CalendarClock className="size-4" />No interviews scheduled.</p>
+        <p className="flex items-center gap-2 px-5 py-6 text-sm text-slate-500"><CalendarClock className="size-4" />Aucun entretien planifié.</p>
       ) : (
         <div className="divide-y divide-slate-100">
           {data.map((r, i) => {
@@ -101,8 +101,8 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        title={profile ? `Welcome, ${profile.first_name}` : 'Dashboard'}
-        description={profile?.company ? `Recruiting overview for ${profile.company.name}` : undefined}
+        title={profile ? `Bonjour ${profile.first_name}` : 'Tableau de bord'}
+        description={profile?.company ? `Vue d'ensemble du recrutement — ${profile.company.name}` : undefined}
       />
 
       {isLoading && <Spinner />}
@@ -111,15 +111,15 @@ export function DashboardPage() {
       {data && (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Job openings" value={totalOpenings} icon={Briefcase} to="/openings" />
-            <Stat label="Applicants" value={data.applicants} icon={Users} to="/applications" />
-            <Stat label="Locations" value={data.locations} icon={MapPin} to="/settings/locations" />
-            <Stat label="Departments" value={data.departments} icon={Building2} to="/settings/departments" />
+            <Stat label="Offres d'emploi" value={totalOpenings} icon={Briefcase} to="/openings" />
+            <Stat label="Candidats" value={data.applicants} icon={Users} to="/applications" />
+            <Stat label="Sites" value={data.locations} icon={MapPin} to="/settings/locations" />
+            <Stat label="Départements" value={data.departments} icon={Building2} to="/settings/departments" />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="p-5 lg:col-span-2">
-              <h2 className="text-sm font-semibold text-slate-900">Applicant pipeline</h2>
+              <h2 className="text-sm font-semibold text-slate-900">Candidats par étape</h2>
               <ul className="mt-4 space-y-3">
                 {Constants.public.Enums.applicant_stage.map((stage) => {
                   const value = data.stages[stage] ?? 0
@@ -137,7 +137,7 @@ export function DashboardPage() {
             </Card>
 
             <Card className="p-5">
-              <h2 className="text-sm font-semibold text-slate-900">Openings by status</h2>
+              <h2 className="text-sm font-semibold text-slate-900">Offres par statut</h2>
               <ul className="mt-4 divide-y divide-slate-100">
                 {Constants.public.Enums.opening_status.map((status) => (
                   <li key={status} className="flex items-center justify-between py-2.5 text-sm">

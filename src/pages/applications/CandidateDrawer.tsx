@@ -22,6 +22,8 @@ import { SendEmailDialog } from '@/components/SendEmailDialog'
 import { MoveToOpeningDialog } from '@/components/MoveToOpening'
 import { ScoreBreakdown } from '@/components/Score'
 import { parseScoreDetails } from '@/lib/scoring'
+import { DomainPicker } from '@/components/DomainPicker'
+import { domainLabel, type DomainValue } from '@/lib/domains'
 
 export function CandidateDrawer({ applicationId, onClose, onOpen }: {
   applicationId: string
@@ -127,29 +129,29 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
   const answers = (app?.answers ?? {}) as Record<string, Json>
 
   return (
-    <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Candidate">
+    <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Candidat">
       <div className="absolute inset-0 bg-slate-900/30" onClick={onClose} />
       <aside className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col bg-white shadow-2xl">
         {/* header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <div className="flex items-center gap-1">
-            <button onClick={copyLink} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100" title="Copy link to this candidate">
+            <button onClick={copyLink} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100" title="Copier le lien vers ce candidat">
               {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
-              {copied ? 'Copied' : 'Copy link'}
+              {copied ? 'Copié' : 'Copier le lien'}
             </button>
           </div>
           <div className="relative flex items-center gap-1">
-            {canEdit && <button onClick={() => setMenu((m) => !m)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label="More actions" aria-expanded={menu}>
+            {canEdit && <button onClick={() => setMenu((m) => !m)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Plus d'actions" aria-expanded={menu}>
               <MoreHorizontal className="size-5" />
             </button>}
             {menu && app && (
               <div className="absolute right-8 top-9 z-10 w-56 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg" onMouseLeave={() => setMenu(false)}>
-                <MenuItem icon={Pencil} onClick={() => { setMenu(false); setDialog('edit') }}>Edit profile</MenuItem>
-                <MenuItem icon={Repeat} onClick={() => { setMenu(false); setDialog('move') }}>{app.stage === 'talentpool' ? 'Move to an opening' : 'Move to another opening'}</MenuItem>
-                {app.stage !== 'talentpool' && <MenuItem icon={FolderOpen} onClick={() => { setMenu(false); patchApp.mutate({ stage: 'talentpool' }) }}>Move to talent pool</MenuItem>}
+                <MenuItem icon={Pencil} onClick={() => { setMenu(false); setDialog('edit') }}>Modifier le profil</MenuItem>
+                <MenuItem icon={Repeat} onClick={() => { setMenu(false); setDialog('move') }}>{app.stage === 'talentpool' ? 'Déplacer vers une offre' : 'Déplacer vers une autre offre'}</MenuItem>
+                {app.stage !== 'talentpool' && <MenuItem icon={FolderOpen} onClick={() => { setMenu(false); patchApp.mutate({ stage: 'talentpool' }) }}>Placer dans le vivier</MenuItem>}
                 {!!data?.others.length && (
-                  <MenuItem icon={UserMinus} onClick={() => { setMenu(false); confirm('Remove this application? The candidate keeps their other applications.') && removeApplication.mutate() }}>
-                    Remove this application
+                  <MenuItem icon={UserMinus} onClick={() => { setMenu(false); confirm('Retirer cette candidature ? Le candidat garde ses autres candidatures.') && removeApplication.mutate() }}>
+                    Retirer cette candidature
                   </MenuItem>
                 )}
                 <div className="my-1 border-t border-slate-100" />
@@ -158,14 +160,14 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                   danger
                   onClick={() => {
                     setMenu(false)
-                    if (confirm(`Permanently delete ${a?.first_name} ${a?.last_name}, all their applications and files? This cannot be undone.`)) deleteCandidate.mutate()
+                    if (confirm(`Supprimer définitivement ${a?.first_name} ${a?.last_name}, toutes ses candidatures et ses fichiers ? Cette action est irréversible.`)) deleteCandidate.mutate()
                   }}
                 >
-                  Delete candidate
+                  Supprimer le candidat
                 </MenuItem>
               </div>
             )}
-            <button onClick={onClose} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Close">
+            <button onClick={onClose} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Fermer">
               <X className="size-5" />
             </button>
           </div>
@@ -187,14 +189,14 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                       <Link to={`/openings/${app.opening.id}`} className="hover:text-brand-600 hover:underline">
                         {app.opening.code} · {app.opening.title}
                       </Link>
-                    ) : 'No opening'}
+                    ) : 'Aucune offre'}
                   </p>
                   <div className="mt-2"><Stars value={app.rating} size="md" onChange={canEdit ? (rating) => patchApp.mutate({ rating }) : undefined} disabled={patchApp.isPending} /></div>
                 </div>
                 <Can edit>
                   <div className="flex flex-col gap-2">
-                    <Button size="sm" onClick={() => setDialog('schedule')}><CalendarPlus className="size-4" />Schedule interview</Button>
-                    <Button size="sm" variant="secondary" onClick={() => setDialog('email')}><Mail className="size-4" />Email</Button>
+                    <Button size="sm" onClick={() => setDialog('schedule')}><CalendarPlus className="size-4" />Planifier un entretien</Button>
+                    <Button size="sm" variant="secondary" onClick={() => setDialog('email')}><Mail className="size-4" />Écrire</Button>
                   </div>
                 </Can>
               </div>
@@ -204,15 +206,15 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3">
                   <p className="text-sm text-brand-800">
                     <FolderOpen className="mr-1.5 inline size-4" />
-                    In your talent pool{app.opening ? ` (from ${app.opening.title})` : ''}.
+                    Dans votre vivier{app.opening ? ` (issu de ${app.opening.title})` : ''}.
                   </p>
-                  <Button size="sm" onClick={() => setDialog('move')}><Repeat className="size-4" />Move to an opening</Button>
+                  <Button size="sm" onClick={() => setDialog('move')}><Repeat className="size-4" />Déplacer vers une offre</Button>
                 </div>
               )}
 
               {/* stage */}
               <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Stage</p>
+                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Étape</p>
                 <div className="flex flex-wrap gap-1.5">
                   {Constants.public.Enums.applicant_stage.map((s) => (
                     <button
@@ -236,22 +238,22 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                 <Info icon={Mail}><a href={`mailto:${a.email}`} className="text-brand-700 hover:underline">{a.email}</a></Info>
                 <Info icon={Phone}>{a.phone ? <a href={`tel:${a.phone}`} className="hover:underline">{a.phone}</a> : '—'}</Info>
                 <Info icon={MapPin}>{a.city || '—'}</Info>
-                <Info icon={Briefcase}>{a.experience} year(s) of experience</Info>
-                <Info icon={Calendar}>Applied {formatDate(app.created_at)}</Info>
-                <Info icon={FolderOpen}>Source: {app.source}</Info>
+                <Info icon={Briefcase}>{a.experience} an{a.experience > 1 ? 's' : ''} d'expérience</Info>
+                <Info icon={Calendar}>Candidature du {formatDate(app.created_at)}</Info>
+                <Info icon={FolderOpen}>{domainLabel(a.domain ? a : { domain: '', subdomain: '' }) || 'Domaine non renseigné'}</Info>
               </dl>
 
               {/* match score */}
               {app.opening_id && (
                 <div>
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Match score</p>
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Note de correspondance</p>
                   <div className="rounded-lg border border-slate-200 p-4"><ScoreBreakdown details={parseScoreDetails(app.score_details)} /></div>
                 </div>
               )}
 
               {!!a.skills.length && (
                 <div>
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Skills</p>
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Compétences</p>
                   <div className="flex flex-wrap gap-1.5">{a.skills.map((s) => <Badge key={s}>{s}</Badge>)}</div>
                 </div>
               )}
@@ -271,26 +273,26 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                     <FileText className="size-8 text-brand-600" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{a.resume_path.split('/').pop()}</p>
-                      <p className="text-xs text-slate-500">Private file — links expire after 10 minutes</p>
+                      <p className="text-xs text-slate-500">Fichier privé — les liens expirent après 10 minutes</p>
                     </div>
-                    <Button size="sm" variant="secondary" onClick={() => openCv(false)}><ExternalLink className="size-4" />Open</Button>
-                    <button onClick={() => openCv(true)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" title="Download"><Download className="size-4" /></button>
-                    {canEdit && <button onClick={() => fileInput.current?.click()} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" title="Replace"><Upload className="size-4" /></button>}
+                    <Button size="sm" variant="secondary" onClick={() => openCv(false)}><ExternalLink className="size-4" />Ouvrir</Button>
+                    <button onClick={() => openCv(true)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" title="Télécharger"><Download className="size-4" /></button>
+                    {canEdit && <button onClick={() => fileInput.current?.click()} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" title="Remplacer"><Upload className="size-4" /></button>}
                   </div>
                 ) : !canEdit ? (
-                  <p className="text-sm text-slate-400">No CV uploaded.</p>
+                  <p className="text-sm text-slate-400">Aucun CV.</p>
                 ) : (
                   <Button variant="secondary" size="sm" loading={replaceCv.isPending} onClick={() => fileInput.current?.click()}>
-                    <Upload className="size-4" />Upload CV
+                    <Upload className="size-4" />Ajouter un CV
                   </Button>
                 )}
-                {replaceCv.isPending && a.resume_path && <p className="mt-2 text-xs text-slate-500">Uploading…</p>}
+                {replaceCv.isPending && a.resume_path && <p className="mt-2 text-xs text-slate-500">Envoi en cours…</p>}
               </div>
 
               {/* interviews */}
               {!!data?.interviews.length && (
                 <div>
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Interviews</p>
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Entretiens</p>
                   <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
                     {data.interviews.map((iv) => <InterviewItem key={iv.id} row={iv} compact />)}
                   </div>
@@ -303,7 +305,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
               {/* screening answers */}
               {!!questions.length && (
                 <div>
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Screening answers</p>
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Réponses au questionnaire</p>
                   <dl className="space-y-3 text-sm">
                     {questions.map((q) => {
                       const v = answers[q.id]
@@ -311,7 +313,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                         <div key={q.id}>
                           <dt className="text-slate-500">{q.title} <span className="text-xs text-slate-400">({questionTypeLabel(q.type)})</span></dt>
                           <dd className="mt-0.5 font-medium text-slate-800">
-                            {v === undefined || v === null || v === '' ? <span className="font-normal text-slate-400">Not answered</span> : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)}
+                            {v === undefined || v === null || v === '' ? <span className="font-normal text-slate-400">Sans réponse</span> : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'Oui' : 'Non') : String(v)}
                           </dd>
                         </div>
                       )
@@ -324,7 +326,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
               {!!data?.activity.length && (
                 <details className="group" open={data.activity.length <= 6}>
                   <summary className="mb-1 cursor-pointer list-none text-xs font-medium uppercase tracking-wide text-slate-500 hover:text-slate-700">
-                    Activity ({data.activity.length}) <span className="group-open:hidden">▸</span><span className="hidden group-open:inline">▾</span>
+                    Historique ({data.activity.length}) <span className="group-open:hidden">▸</span><span className="hidden group-open:inline">▾</span>
                   </summary>
                   <ul className="divide-y divide-slate-100">{data.activity.map((r) => <ActivityItem key={r.id} row={r} compact />)}</ul>
                 </details>
@@ -333,12 +335,12 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
               {/* other applications */}
               {!!data?.others.length && (
                 <div>
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Other applications</p>
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Autres candidatures</p>
                   <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
                     {data.others.map((o) => (
                       <li key={o.id}>
                         <button onClick={() => onOpen(o.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50">
-                          <span className="truncate">{o.opening ? `${o.opening.code} · ${o.opening.title}` : 'No opening'}</span>
+                          <span className="truncate">{o.opening ? `${o.opening.code} · ${o.opening.title}` : 'Aucune offre'}</span>
                           <Badge tone={STAGE_TONES[o.stage]}>{STAGE_LABELS[o.stage]}</Badge>
                         </button>
                       </li>
@@ -376,7 +378,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
       {dialog === 'move' && app && a && (
         <MoveToOpeningDialog
           applicationIds={[app.id]}
-          label={`${a.first_name} ${a.last_name}${app.stage === 'talentpool' ? ' is in your talent pool.' : app.opening ? ` · currently in ${app.opening.title}` : ''}`}
+          label={`${a.first_name} ${a.last_name}${app.stage === 'talentpool' ? ' est dans votre vivier.' : app.opening ? ` · actuellement dans ${app.opening.title}` : ''}`}
           excludeOpeningId={app.stage === 'talentpool' ? null : app.opening_id}
           onClose={() => setDialog(null)}
         />
@@ -408,7 +410,7 @@ function NotesEditor({ initial, onSave, saving, readOnly }: { initial: string; o
     return (
       <div>
         <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Notes</p>
-        <p className="whitespace-pre-wrap text-sm text-slate-700">{initial || <span className="text-slate-400">No notes.</span>}</p>
+        <p className="whitespace-pre-wrap text-sm text-slate-700">{initial || <span className="text-slate-400">Aucune note.</span>}</p>
       </div>
     )
   }
@@ -416,11 +418,11 @@ function NotesEditor({ initial, onSave, saving, readOnly }: { initial: string; o
   return (
     <div>
       <label htmlFor="notes" className="mb-2 block text-xs font-medium uppercase tracking-wide text-slate-500">Notes</label>
-      <Textarea id="notes" rows={3} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Interview impressions, salary expectations, availability…" />
+      <Textarea id="notes" rows={3} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Impressions d'entretien, prétentions salariales, disponibilité…" />
       {dirty && (
         <div className="mt-2 flex justify-end gap-2">
-          <Button size="sm" variant="ghost" onClick={() => setValue(initial)}>Discard</Button>
-          <Button size="sm" loading={saving} onClick={() => onSave(value.trim())}>Save notes</Button>
+          <Button size="sm" variant="ghost" onClick={() => setValue(initial)}>Annuler</Button>
+          <Button size="sm" loading={saving} onClick={() => onSave(value.trim())}>Enregistrer la note</Button>
         </div>
       )}
     </div>
@@ -428,10 +430,11 @@ function NotesEditor({ initial, onSave, saving, readOnly }: { initial: string; o
 }
 
 function EditProfileDialog({ applicant, onClose, onSaved }: {
-  applicant: { id: string; first_name: string; last_name: string; email: string; phone: string; city: string; experience: number; skills: string[] }
+  applicant: { id: string; first_name: string; last_name: string; email: string; phone: string; city: string; experience: number; skills: string[]; domain: string; subdomain: string }
   onClose: () => void
   onSaved: () => void
 }) {
+  const [domain, setDomain] = useState<DomainValue>({ domain: applicant.domain, subdomain: applicant.subdomain })
   const save = useMutation({
     mutationFn: async (values: TablesUpdate<'applicants'>) => unwrap(await supabase.from('applicants').update(values).eq('id', applicant.id)),
     onSuccess: onSaved,
@@ -449,6 +452,8 @@ function EditProfileDialog({ applicant, onClose, onSaved }: {
       city: s('city'),
       experience: Number(s('experience') || 0),
       skills: s('skills').split(',').map((x) => x.trim()).filter(Boolean),
+      domain: domain.domain,
+      subdomain: domain.subdomain,
     })
   }
 
@@ -457,20 +462,25 @@ function EditProfileDialog({ applicant, onClose, onSaved }: {
       open
       size="lg"
       onClose={onClose}
-      title="Edit profile"
-      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" form="edit-profile" loading={save.isPending}>Save</Button></>}
+      title="Modifier le profil"
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button type="submit" form="edit-profile" loading={save.isPending}>Enregistrer</Button></>}
     >
       <form id="edit-profile" onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
         {save.error && <div className="sm:col-span-2"><Alert>{friendlyError(save.error.message)}</Alert></div>}
-        <Field label="First name" htmlFor="e-first"><Input id="e-first" name="first_name" defaultValue={applicant.first_name} required /></Field>
-        <Field label="Last name" htmlFor="e-last"><Input id="e-last" name="last_name" defaultValue={applicant.last_name} required /></Field>
-        <Field label="Email" htmlFor="e-email"><Input id="e-email" name="email" type="email" defaultValue={applicant.email} required /></Field>
-        <Field label="Phone" htmlFor="e-phone"><Input id="e-phone" name="phone" type="tel" defaultValue={applicant.phone} /></Field>
-        <Field label="City" htmlFor="e-city"><Input id="e-city" name="city" defaultValue={applicant.city} /></Field>
-        <Field label="Years of experience" htmlFor="e-exp"><Input id="e-exp" name="experience" type="number" min={0} max={60} defaultValue={applicant.experience} /></Field>
+        <Field label="Prénom" htmlFor="e-first"><Input id="e-first" name="first_name" defaultValue={applicant.first_name} required /></Field>
+        <Field label="Nom" htmlFor="e-last"><Input id="e-last" name="last_name" defaultValue={applicant.last_name} required /></Field>
+        <Field label="E-mail" htmlFor="e-email"><Input id="e-email" name="email" type="email" defaultValue={applicant.email} required /></Field>
+        <Field label="Téléphone" htmlFor="e-phone"><Input id="e-phone" name="phone" type="tel" defaultValue={applicant.phone} /></Field>
+        <Field label="Ville" htmlFor="e-city"><Input id="e-city" name="city" defaultValue={applicant.city} /></Field>
+        <Field label="Années d'expérience" htmlFor="e-exp"><Input id="e-exp" name="experience" type="number" min={0} max={60} defaultValue={applicant.experience} /></Field>
         <div className="sm:col-span-2">
-          <Field label="Skills" htmlFor="e-skills" hint="Separate with commas.">
+          <Field label="Compétences" htmlFor="e-skills" hint="Séparées par des virgules.">
             <Input id="e-skills" name="skills" defaultValue={applicant.skills.join(', ')} />
+          </Field>
+        </div>
+        <div className="sm:col-span-2">
+          <Field label="Domaine" htmlFor="e-domain">
+            <DomainPicker id="e-domain" value={domain} onChange={setDomain} />
           </Field>
         </div>
       </form>
@@ -479,7 +489,7 @@ function EditProfileDialog({ applicant, onClose, onSaved }: {
 }
 
 export function friendlyError(message: string) {
-  if (message.includes('applicants_company_email_key')) return 'Another candidate already uses this email address.'
-  if (message.includes('opening_applicants_opening_applicant_key')) return 'This candidate has already applied to that opening.'
+  if (message.includes('applicants_company_email_key')) return 'Un autre candidat utilise déjà cette adresse e-mail.'
+  if (message.includes('opening_applicants_opening_applicant_key')) return 'Ce candidat a déjà postulé à cette offre.'
   return message
 }

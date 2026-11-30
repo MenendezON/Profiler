@@ -23,17 +23,17 @@ export function EmailTemplatesListPage() {
 
   return (
     <>
-      <BackTo to="/settings" label="Settings" />
+      <BackTo to="/settings" label="Paramètres" />
       <PageHeader
-        title="Email templates"
-        description="Messages you send to candidates. Placeholders like {{candidate_first_name}} are filled in automatically."
-        actions={<Can edit><Link to="new"><Button><Plus className="size-4" />New template</Button></Link></Can>}
+        title="Modèles d'e-mail"
+        description="Les messages envoyés aux candidats. Les variables comme {{candidate_first_name}} sont remplacées automatiquement."
+        actions={<Can edit><Link to="new"><Button><Plus className="size-4" />Nouveau modèle</Button></Link></Can>}
       />
       {error && <Alert>{error.message}</Alert>}
       {isLoading ? (
         <Card className="p-6"><Spinner /></Card>
       ) : !data?.length ? (
-        <Card><EmptyState icon={<Mail className="size-5" />} title="No templates" description="Create your first template." /></Card>
+        <Card><EmptyState icon={<Mail className="size-5" />} title="Aucun modèle" description="Créez votre premier modèle." /></Card>
       ) : (
         <div className="space-y-4">
           {Constants.public.Enums.email_template_kind.filter((k) => byKind.has(k)).map((kind) => (
@@ -48,7 +48,7 @@ export function EmailTemplatesListPage() {
                         <p className="truncate text-sm font-medium text-slate-900">{t.name}</p>
                         <p className="truncate text-xs text-slate-500">{t.subject}</p>
                       </div>
-                      <span className="hidden text-xs text-slate-400 sm:block">Updated {formatDate(t.updated_at)}</span>
+                      <span className="hidden text-xs text-slate-400 sm:block">Modifié le {formatDate(t.updated_at)}</span>
                     </Link>
                   </li>
                 ))}
@@ -120,33 +120,33 @@ export function EmailTemplateEditorPage() {
 
   return (
     <>
-      <BackTo to="/settings/email-templates" label="Email templates" />
+      <BackTo to="/settings/email-templates" label="Modèles d'e-mail" />
       <PageHeader
-        title={isNew ? 'New email template' : t?.name ?? 'Template'}
+        title={isNew ? "Nouveau modèle d'e-mail" : t?.name ?? 'Modèle'}
         actions={!isNew && canEdit ? (
-          <Button variant="ghost" className="text-red-600 hover:bg-red-50" loading={remove.isPending} onClick={() => confirm('Delete this template?') && remove.mutate()}>
-            <Trash2 className="size-4" />Delete
+          <Button variant="ghost" className="text-red-600 hover:bg-red-50" loading={remove.isPending} onClick={() => confirm('Supprimer ce modèle ?') && remove.mutate()}>
+            <Trash2 className="size-4" />Supprimer
           </Button>
         ) : undefined}
       />
       <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-2">
         <Card className="space-y-4 p-6">
           {(save.error || existing.error || remove.error) && <Alert>{(save.error ?? existing.error ?? remove.error)!.message}</Alert>}
-          <Field label="Name" htmlFor="t-name"><Input id="t-name" name="name" defaultValue={t?.name} required disabled={!canEdit} /></Field>
+          <Field label="Nom" htmlFor="t-name"><Input id="t-name" name="name" defaultValue={t?.name} required disabled={!canEdit} /></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Used for" htmlFor="t-kind">
+            <Field label="Utilisé pour" htmlFor="t-kind">
               <Select id="t-kind" name="kind" defaultValue={t?.kind ?? 'custom'} disabled={!canEdit}>
                 {Constants.public.Enums.email_template_kind.map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
               </Select>
             </Field>
-            <Field label="Language" htmlFor="t-lang">
+            <Field label="Langue" htmlFor="t-lang">
               <Select id="t-lang" name="language" defaultValue={t?.language ?? 'fr'} disabled={!canEdit}>
                 <option value="fr">Français</option>
-                <option value="en">English</option>
+                <option value="en">Anglais</option>
               </Select>
             </Field>
           </div>
-          <Field label="Subject" htmlFor="t-subject">
+          <Field label="Objet" htmlFor="t-subject">
             <Input id="t-subject" ref={subjectRef} value={subject} onFocus={() => setLastFocus('subject')} onChange={(e) => setDraft({ subject: e.target.value, body })} required maxLength={300} disabled={!canEdit} />
           </Field>
           <Field label="Message" htmlFor="t-body">
@@ -154,7 +154,7 @@ export function EmailTemplateEditorPage() {
           </Field>
           {canEdit && (
             <div>
-              <p className="mb-1.5 text-xs font-medium text-slate-600">Insert a placeholder</p>
+              <p className="mb-1.5 text-xs font-medium text-slate-600">Insérer une variable</p>
               <div className="flex flex-wrap gap-1.5">
                 {PLACEHOLDERS.map((p) => (
                   <button key={p.key} type="button" onClick={() => insertPlaceholder(p.key)} title={`{{${p.key}}}`}
@@ -167,21 +167,21 @@ export function EmailTemplateEditorPage() {
           )}
           {canEdit && (
             <div className="flex justify-end gap-2 pt-2">
-              <Link to="/settings/email-templates"><Button type="button" variant="secondary">Cancel</Button></Link>
-              <Button type="submit" loading={save.isPending}>{isNew ? 'Create template' : 'Save changes'}</Button>
+              <Link to="/settings/email-templates"><Button type="button" variant="secondary">Annuler</Button></Link>
+              <Button type="submit" loading={save.isPending}>{isNew ? 'Créer le modèle' : 'Enregistrer'}</Button>
             </div>
           )}
         </Card>
 
         <Card className="h-fit p-6 lg:sticky lg:top-6">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Preview with sample data</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Aperçu avec des données d'exemple</p>
           <div className="mt-3 rounded-lg border border-slate-200">
             <div className="border-b border-slate-100 px-4 py-2.5 text-sm">
-              <span className="text-slate-500">To:</span> awa.diop@gmail.com
+              <span className="text-slate-500">À :</span> awa.diop@gmail.com
               <br />
-              <span className="text-slate-500">Subject:</span> <strong>{renderTemplate(subject, SAMPLE_VARS) || '—'}</strong>
+              <span className="text-slate-500">Objet :</span> <strong>{renderTemplate(subject, SAMPLE_VARS) || '—'}</strong>
             </div>
-            <div className="whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-slate-800">{renderTemplate(body, SAMPLE_VARS) || <span className="text-slate-400">Your message will appear here.</span>}</div>
+            <div className="whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-slate-800">{renderTemplate(body, SAMPLE_VARS) || <span className="text-slate-400">Votre message apparaîtra ici.</span>}</div>
           </div>
         </Card>
       </form>

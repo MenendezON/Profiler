@@ -21,7 +21,7 @@ export interface EmailRecipient {
   jobTitle: string | null
 }
 
-export function SendEmailDialog({ recipient, kind, extraVars, onClose, title = 'Email candidate' }: {
+export function SendEmailDialog({ recipient, kind, extraVars, onClose, title = 'Écrire au candidat' }: {
   recipient: EmailRecipient
   kind?: TemplateKind
   extraVars?: (language: string) => TemplateVars
@@ -70,7 +70,7 @@ export function SendEmailDialog({ recipient, kind, extraVars, onClose, title = '
   const template = choices.find((t) => t.id === templateId)
 
   function openMail() {
-    logEmailPrepared(recipient.applicationId, template?.name ?? 'Custom', subject)
+    logEmailPrepared(recipient.applicationId, template?.name ?? 'Personnalisé', subject)
     window.location.href = mailtoLink(recipient.email, subject, body)
   }
 
@@ -86,8 +86,8 @@ export function SendEmailDialog({ recipient, kind, extraVars, onClose, title = '
       title={title}
       footer={
         <>
-          <Button variant="secondary" onClick={copy}>{copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}Copy text</Button>
-          <Button onClick={openMail} disabled={!subject.trim() || !body.trim()}><Mail className="size-4" />Open in mail app</Button>
+          <Button variant="secondary" onClick={copy}>{copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}Copier le texte</Button>
+          <Button onClick={openMail} disabled={!subject.trim() || !body.trim()}><Mail className="size-4" />Ouvrir dans la messagerie</Button>
         </>
       }
     >
@@ -96,9 +96,9 @@ export function SendEmailDialog({ recipient, kind, extraVars, onClose, title = '
       ) : (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-            <Field label="Template" htmlFor="tpl">
+            <Field label="Modèle" htmlFor="tpl">
               <Select id="tpl" value={templateId} onChange={(e) => apply(choices.find((t) => t.id === e.target.value))}>
-                {!choices.length && <option value="">No template for this language</option>}
+                {!choices.length && <option value="">Aucun modèle dans cette langue</option>}
                 {Constants.public.Enums.email_template_kind.map((k) => {
                   const group = choices.filter((t) => t.kind === k)
                   return group.length ? (
@@ -110,7 +110,7 @@ export function SendEmailDialog({ recipient, kind, extraVars, onClose, title = '
               </Select>
             </Field>
             <div>
-              <p className="mb-1.5 text-sm font-medium text-slate-700">Language</p>
+              <p className="mb-1.5 text-sm font-medium text-slate-700">Langue de l'e-mail</p>
               <div className="flex rounded-lg bg-slate-100 p-1">
                 {['fr', 'en'].map((l) => (
                   <button key={l} type="button" onClick={() => { setLanguage(l); saveLang(l) }}
@@ -121,13 +121,13 @@ export function SendEmailDialog({ recipient, kind, extraVars, onClose, title = '
               </div>
             </div>
           </div>
-          <p className="text-sm text-slate-500">To: <span className="font-medium text-slate-800">{recipient.email}</span></p>
-          <Field label="Subject" htmlFor="mail-subject"><Input id="mail-subject" value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
-          <Field label="Message" htmlFor="mail-body" hint="You can adjust the text before opening it in your mail app.">
+          <p className="text-sm text-slate-500">À : <span className="font-medium text-slate-800">{recipient.email}</span></p>
+          <Field label="Objet" htmlFor="mail-subject"><Input id="mail-subject" value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
+          <Field label="Message" htmlFor="mail-body" hint="Vous pouvez ajuster le texte avant de l'ouvrir dans votre messagerie.">
             <Textarea id="mail-body" rows={12} value={body} onChange={(e) => setBody(e.target.value)} />
           </Field>
           <p className="text-xs text-slate-400">
-            Manage templates in <Link to="/settings/email-templates" className="text-brand-600 hover:underline">Settings → Email templates</Link>.
+            Gérez les modèles dans <Link to="/settings/email-templates" className="text-brand-600 hover:underline">Paramètres → Modèles d'e-mail</Link>.
           </p>
         </div>
       )}

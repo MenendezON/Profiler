@@ -174,7 +174,7 @@ export function SegmentedBar({ parts, label }: { parts: { label: string; value: 
 export function TableView({ head, rows, className }: { head: string[]; rows: (string | number)[][]; className?: string }) {
   return (
     <details className={cn('mt-3 text-xs', className)}>
-      <summary className="cursor-pointer text-slate-500 hover:text-slate-800">Show as table</summary>
+      <summary className="cursor-pointer text-slate-500 hover:text-slate-800">Afficher sous forme de tableau</summary>
       <table className="mt-2 w-full text-left">
         <thead className="text-slate-500"><tr>{head.map((h) => <th key={h} className="py-1 pr-3 font-medium">{h}</th>)}</tr></thead>
         <tbody className="divide-y divide-slate-100 text-slate-700">

@@ -4,14 +4,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { unwrap } from '@/lib/utils'
 import { Constants, type Enums, type TablesInsert } from '@/lib/database.types'
-import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, INDUSTRIES, OPENING_STATUS } from '@/lib/constants'
+import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, OPENING_STATUS } from '@/lib/constants'
+import { DomainPicker } from '@/components/DomainPicker'
+import type { DomainValue } from '@/lib/domains'
 import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, Select, Spinner, Textarea } from '@/components/ui'
 import { BackTo } from '../settings/LocationsPages'
 import { OPENINGS_KEY } from './OpeningsListPage'
 import { TagInput } from '@/components/TagInput'
 import { COMPONENT_LABELS, SCORE_WEIGHTS } from '@/lib/scoring'
 
-const DESCRIPTION_TEMPLATE = 'Job brief:\n\n\nResponsibilities:\n- \n\nSkills required:\n- \n'
+const DESCRIPTION_TEMPLATE = 'Présentation du poste :\n\n\nMissions :\n- \n\nProfil recherché :\n- \n'
 
 function useFormOptions() {
   return useQuery({
@@ -36,6 +38,7 @@ export function OpeningFormPage() {
   const [required, setRequired] = useState<string[]>([])
   const [preferred, setPreferred] = useState<string[]>([])
   const [cities, setCities] = useState<string[]>([])
+  const [domain, setDomain] = useState<DomainValue>({ domain: '', subdomain: '' })
 
   const existing = useQuery({
     queryKey: [...OPENINGS_KEY, 'one', id],
@@ -48,6 +51,7 @@ export function OpeningFormPage() {
     setRequired(existing.data.required_skills)
     setPreferred(existing.data.preferred_skills)
     setCities(existing.data.preferred_cities)
+    setDomain({ domain: existing.data.domain, subdomain: existing.data.subdomain })
   }, [existing.data])
 
   const save = useMutation({
@@ -77,7 +81,8 @@ export function OpeningFormPage() {
       remote: f.get('remote') === 'on',
       type: s('type'),
       experience: s('experience'),
-      industry: s('industry'),
+      domain: domain.domain,
+      subdomain: domain.subdomain,
       template_id: orNull('template_id'),
       status: s('status') as Enums<'opening_status'>,
       required_skills: required,
@@ -94,23 +99,23 @@ export function OpeningFormPage() {
 
   return (
     <>
-      <BackTo to={isEdit ? `/openings/${id}` : '/openings'} label={isEdit ? 'Opening' : 'Job openings'} />
-      <PageHeader title={isEdit ? `Edit ${o?.title ?? 'opening'}` : 'New job opening'} />
+      <BackTo to={isEdit ? `/openings/${id}` : '/openings'} label={isEdit ? "L'offre" : "Offres d'emploi"} />
+      <PageHeader title={isEdit ? `Modifier « ${o?.title ?? "l'offre"} »` : "Nouvelle offre d'emploi"} />
 
       <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {(save.error || loadError) && <Alert>{(save.error ?? loadError)!.message}</Alert>}
 
           <Card className="space-y-4 p-6">
-            <h2 className="text-sm font-semibold">Position</h2>
+            <h2 className="text-sm font-semibold">Poste</h2>
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <Field label="Job title" htmlFor="title">
-                  <Input id="title" name="title" defaultValue={o?.title} placeholder="IT Officer" required />
+                <Field label="Intitulé du poste" htmlFor="title">
+                  <Input id="title" name="title" defaultValue={o?.title} placeholder="Responsable informatique" required />
                 </Field>
               </div>
-              <Field label="Job code" htmlFor="code" hint={isEdit ? undefined : 'Leave blank to generate one.'}>
-                <Input id="code" name="code" defaultValue={o?.code} placeholder="Auto" className="font-mono" />
+              <Field label="Code de l'offre" htmlFor="code" hint={isEdit ? undefined : 'Laissez vide pour le générer.'}>
+                <Input id="code" name="code" defaultValue={o?.code} placeholder="Automatique" className="font-mono" />
               </Field>
             </div>
             <Field label="Description" htmlFor="description">
@@ -119,77 +124,74 @@ export function OpeningFormPage() {
           </Card>
 
           <Card className="space-y-4 p-6">
-            <h2 className="text-sm font-semibold">Details</h2>
+            <h2 className="text-sm font-semibold">Détails</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Department" htmlFor="department_id">
+              <Field label="Département" htmlFor="department_id">
                 <Select id="department_id" name="department_id" defaultValue={o?.department_id ?? ''}>
-                  <option value="">— None —</option>
+                  <option value="">— Aucun —</option>
                   {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </Select>
-                {!departments.length && <EmptyHint to="/settings/departments/new" label="Add a department" />}
+                {!departments.length && <EmptyHint to="/settings/departments/new" label="Ajouter un département" />}
               </Field>
-              <Field label="Location" htmlFor="location_id">
+              <Field label="Site" htmlFor="location_id">
                 <Select id="location_id" name="location_id" defaultValue={o?.location_id ?? ''}>
-                  <option value="">— None —</option>
+                  <option value="">— Aucun —</option>
                   {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </Select>
-                {!locations.length && <EmptyHint to="/settings/locations/new" label="Add a location" />}
+                {!locations.length && <EmptyHint to="/settings/locations/new" label="Ajouter un site" />}
               </Field>
-              <Field label="Employment type" htmlFor="type">
-                <Select id="type" name="type" defaultValue={o?.type ?? 'Full Time'} required>
+              <Field label="Type de contrat" htmlFor="type">
+                <Select id="type" name="type" defaultValue={o?.type ?? 'CDI'} required>
                   {EMPLOYMENT_TYPES.map((t) => <option key={t}>{t}</option>)}
                 </Select>
               </Field>
-              <Field label="Experience level" htmlFor="experience">
+              <Field label="Niveau d'expérience" htmlFor="experience">
                 <Select id="experience" name="experience" defaultValue={o?.experience ?? ''} required>
-                  <option value="" disabled>— Select —</option>
+                  <option value="" disabled>— Choisir —</option>
                   {withCurrent(EXPERIENCE_LEVELS, o?.experience).map((t) => <option key={t}>{t}</option>)}
                 </Select>
               </Field>
-              <Field label="Industry" htmlFor="industry">
-                <Select id="industry" name="industry" defaultValue={o?.industry ?? ''} required>
-                  <option value="" disabled>— Select —</option>
-                  {withCurrent(INDUSTRIES, o?.industry).map((t) => <option key={t}>{t}</option>)}
-                </Select>
+              <Field label="Domaine" htmlFor="domain" hint="Tapez quelques lettres : « info », « compta », « soudure »…">
+                <DomainPicker id="domain" value={domain} onChange={setDomain} required />
               </Field>
               <div className="flex items-end pb-2">
-                <Checkbox name="remote" defaultChecked={o?.remote ?? false} label="Remote work possible" />
+                <Checkbox name="remote" defaultChecked={o?.remote ?? false} label="Télétravail possible" />
               </div>
             </div>
           </Card>
 
           <Card className="space-y-4 p-6">
             <div>
-              <h2 className="text-sm font-semibold">Candidate scoring</h2>
+              <h2 className="text-sm font-semibold">Notation des candidats</h2>
               <p className="mt-1 text-xs text-slate-500">
-                Each application gets a 0–100 match score from these criteria, so you can review the best matches first.
-                Leave a field empty to ignore it. Changes re-score existing candidates.
+                Chaque candidature reçoit une note de 0 à 100 selon ces critères, pour examiner d'abord les profils les plus proches.
+                Un champ vide est ignoré. Toute modification recalcule la note des candidats existants.
               </p>
             </div>
-            <Field label="Required skills" htmlFor="required_skills" hint="Must-haves. Press Enter after each one.">
-              <TagInput id="required_skills" value={required} onChange={setRequired} placeholder="e.g. Soudure TIG" />
+            <Field label="Compétences requises" htmlFor="required_skills" hint="Indispensables. Appuyez sur Entrée après chacune.">
+              <TagInput id="required_skills" value={required} onChange={setRequired} placeholder="ex. Soudure TIG" />
             </Field>
-            <Field label="Nice-to-have skills" htmlFor="preferred_skills">
-              <TagInput id="preferred_skills" value={preferred} onChange={setPreferred} placeholder="e.g. Lecture de plans" />
+            <Field label="Compétences souhaitées" htmlFor="preferred_skills">
+              <TagInput id="preferred_skills" value={preferred} onChange={setPreferred} placeholder="ex. Lecture de plans" />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Minimum experience (years)" htmlFor="min_experience">
-                <Input id="min_experience" name="min_experience" type="number" min={0} max={60} defaultValue={o?.min_experience ?? ''} placeholder="Any" />
+              <Field label="Expérience minimale (années)" htmlFor="min_experience">
+                <Input id="min_experience" name="min_experience" type="number" min={0} max={60} defaultValue={o?.min_experience ?? ''} placeholder="Indifférent" />
               </Field>
-              <Field label="Preferred cities" htmlFor="preferred_cities">
-                <TagInput id="preferred_cities" value={cities} onChange={setCities} placeholder="e.g. Dakar" />
+              <Field label="Villes souhaitées" htmlFor="preferred_cities">
+                <TagInput id="preferred_cities" value={cities} onChange={setCities} placeholder="ex. Dakar" />
               </Field>
             </div>
             <details className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-              <summary className="cursor-pointer font-medium text-slate-700">How the score is calculated</summary>
+              <summary className="cursor-pointer font-medium text-slate-700">Comment la note est calculée</summary>
               <ul className="mt-2 grid gap-1 sm:grid-cols-2">
                 {SCORE_WEIGHTS.map((w) => (
                   <li key={w.key} className="flex justify-between gap-2"><span>{COMPONENT_LABELS[w.key]}</span><span className="tabular-nums">{w.weight} pts</span></li>
                 ))}
               </ul>
               <p className="mt-2">
-                Only the criteria you set count; the score is rescaled to 100. Screening answers count when the questionnaire has
-                ideal answers (set them in the template). Skills are compared with what the candidate declared, ignoring case and accents.
+                Seuls les critères remplis comptent ; la note est ramenée sur 100. Les réponses au questionnaire comptent quand il a
+                des réponses attendues (à définir dans le questionnaire). Les compétences sont comparées à celles déclarées par le candidat, sans tenir compte des majuscules ni des accents.
               </p>
             </details>
           </Card>
@@ -197,9 +199,9 @@ export function OpeningFormPage() {
 
         <div className="space-y-6">
           <Card className="space-y-4 p-6">
-            <h2 className="text-sm font-semibold">Visibility</h2>
+            <h2 className="text-sm font-semibold">Visibilité</h2>
             <fieldset className="space-y-2">
-              <legend className="sr-only">Status</legend>
+              <legend className="sr-only">Statut</legend>
               {Constants.public.Enums.opening_status.map((s) => (
                 <label key={s} className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
                   <input type="radio" name="status" value={s} defaultChecked={(o?.status ?? 'unpublished') === s} className="mt-0.5 accent-brand-600" />
@@ -213,23 +215,23 @@ export function OpeningFormPage() {
           </Card>
 
           <Card className="space-y-3 p-6">
-            <h2 className="text-sm font-semibold">Application form</h2>
-            <Field label="Screening questions" htmlFor="template_id" hint="Extra questions candidates answer when applying.">
+            <h2 className="text-sm font-semibold">Formulaire de candidature</h2>
+            <Field label="Questionnaire" htmlFor="template_id" hint="Questions supplémentaires posées aux candidats lorsqu'ils postulent.">
               <Select id="template_id" name="template_id" defaultValue={o?.template_id ?? ''}>
-                <option value="">— Standard form only —</option>
+                <option value="">— Formulaire standard uniquement —</option>
                 {templates.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name} ({t.questions[0]?.count ?? 0} questions)</option>
+                  <option key={t.id} value={t.id}>{t.name} ({t.questions[0]?.count ?? 0} question{(t.questions[0]?.count ?? 0) > 1 ? 's' : ''})</option>
                 ))}
               </Select>
             </Field>
-            <Link to="/settings/screening-templates" className="text-xs font-medium text-brand-600 hover:underline">Manage templates</Link>
+            <Link to="/settings/screening-templates" className="text-xs font-medium text-brand-600 hover:underline">Gérer les questionnaires</Link>
           </Card>
 
           <div className="flex gap-2">
             <Link to={isEdit ? `/openings/${id}` : '/openings'} className="flex-1">
-              <Button type="button" variant="secondary" className="w-full">Cancel</Button>
+              <Button type="button" variant="secondary" className="w-full">Annuler</Button>
             </Link>
-            <Button type="submit" loading={save.isPending} className="flex-1">{isEdit ? 'Save changes' : 'Create opening'}</Button>
+            <Button type="submit" loading={save.isPending} className="flex-1">{isEdit ? 'Enregistrer' : "Créer l'offre"}</Button>
           </div>
         </div>
       </form>

@@ -10,7 +10,8 @@ import { STAGE_LABELS } from '@/lib/constants'
 import { RESUME_ACCEPT, invalidateApplications, uploadApplicantFile, validateResume, type Stage } from '@/lib/applications'
 import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, Select, Spinner, Textarea } from '@/components/ui'
 import { BackTo } from '../settings/LocationsPages'
-import { SOURCES } from './ApplicationsPage'
+import { DomainPicker } from '@/components/DomainPicker'
+import type { DomainValue } from '@/lib/domains'
 import { friendlyError } from './CandidateDrawer'
 
 type Question = Pick<Tables<'questions'>, 'id' | 'title' | 'type' | 'required' | 'options' | 'position'>
@@ -24,6 +25,7 @@ export function AddCandidatePage() {
   const [resume, setResume] = useState<File | null>(null)
   const [coverLetter, setCoverLetter] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [domain, setDomain] = useState<DomainValue | null>(null) // null = suit l'offre choisie
 
   const openings = useQuery({
     queryKey: ['openings', 'with-questions'],
@@ -31,17 +33,18 @@ export function AddCandidatePage() {
       unwrap(
         await supabase
           .from('openings')
-          .select('id, title, code, status, template:screening_templates(questions(id, title, type, required, options, position))')
+          .select('id, title, code, status, domain, subdomain, template:screening_templates(questions(id, title, type, required, options, position))')
           .order('created_at', { ascending: false }),
       ),
   })
 
   const opening = openings.data?.find((o) => o.id === openingId)
+  const effectiveDomain: DomainValue = domain ?? { domain: opening?.domain ?? '', subdomain: opening?.subdomain ?? '' }
   const questions: Question[] = [...(opening?.template?.questions ?? [])].sort((a, b) => a.position - b.position)
 
   const save = useMutation({
     mutationFn: async (form: FormData) => {
-      if (!profile) throw new Error('Profile not loaded yet')
+      if (!profile) throw new Error('Profil en cours de chargement, réessayez.')
       const s = (k: string) => String(form.get(k) ?? '').trim()
       const email = s('email').toLowerCase()
 
@@ -61,7 +64,9 @@ export function AddCandidatePage() {
               city: s('city'),
               experience: Number(s('experience') || 0),
               skills: s('skills').split(',').map((x) => x.trim()).filter(Boolean),
-              source: s('source'),
+              source: 'Dashboard',
+              domain: effectiveDomain.domain,
+              subdomain: effectiveDomain.subdomain,
             })
             .select('id')
             .single(),
@@ -91,7 +96,7 @@ export function AddCandidatePage() {
               applicant_id: applicantId,
               opening_id: openingId || null,
               stage: s('stage') as Stage,
-              source: s('source'),
+              source: 'Dashboard',
               notes: s('notes') || null,
               answers,
             })
@@ -133,25 +138,25 @@ export function AddCandidatePage() {
     <>
       {params.get('opening') && opening
         ? <BackTo to={`/openings/${opening.id}`} label={opening.title} />
-        : <BackTo to="/applications" label="Applications" />}
-      <PageHeader title="Add candidate" description="Record a candidate who applied by email, in person or through a referral." />
+        : <BackTo to="/applications" label="Candidatures" />}
+      <PageHeader title="Ajouter un candidat" description="Enregistrez un candidat reçu par e-mail, en personne ou recommandé." />
 
       <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {(save.error || openings.error || fileError) && <Alert>{fileError ?? friendlyError((save.error ?? openings.error)!.message)}</Alert>}
 
           <Card className="grid gap-4 p-6 sm:grid-cols-2">
-            <h2 className="text-sm font-semibold sm:col-span-2">Candidate</h2>
-            <Field label="First name" htmlFor="first_name"><Input id="first_name" name="first_name" autoComplete="off" required /></Field>
-            <Field label="Last name" htmlFor="last_name"><Input id="last_name" name="last_name" autoComplete="off" required /></Field>
-            <Field label="Email" htmlFor="email" hint="If this email already exists, the new application is added to that candidate.">
+            <h2 className="text-sm font-semibold sm:col-span-2">Candidat</h2>
+            <Field label="Prénom" htmlFor="first_name"><Input id="first_name" name="first_name" autoComplete="off" required /></Field>
+            <Field label="Nom" htmlFor="last_name"><Input id="last_name" name="last_name" autoComplete="off" required /></Field>
+            <Field label="E-mail" htmlFor="email" hint="Si cet e-mail existe déjà, la candidature est ajoutée à ce candidat.">
               <Input id="email" name="email" type="email" autoComplete="off" required />
             </Field>
-            <Field label="Mobile" htmlFor="phone"><Input id="phone" name="phone" type="tel" placeholder="+221 77 000 00 00" /></Field>
-            <Field label="Current city" htmlFor="city"><Input id="city" name="city" placeholder="Dakar" /></Field>
-            <Field label="Years of experience" htmlFor="experience"><Input id="experience" name="experience" type="number" min={0} max={60} defaultValue={0} /></Field>
+            <Field label="Téléphone" htmlFor="phone"><Input id="phone" name="phone" type="tel" placeholder="+221 77 000 00 00" /></Field>
+            <Field label="Ville" htmlFor="city"><Input id="city" name="city" placeholder="Dakar" /></Field>
+            <Field label="Années d'expérience" htmlFor="experience"><Input id="experience" name="experience" type="number" min={0} max={60} defaultValue={0} /></Field>
             <div className="sm:col-span-2">
-              <Field label="Skills" htmlFor="skills" hint="Separate with commas.">
+              <Field label="Compétences" htmlFor="skills" hint="Séparées par des virgules.">
                 <Input id="skills" name="skills" placeholder="Microsoft 365, UniFi, Fortinet" />
               </Field>
             </div>
@@ -159,16 +164,16 @@ export function AddCandidatePage() {
 
           <Card className="space-y-4 p-6">
             <h2 className="text-sm font-semibold">Documents</h2>
-            <FilePicker label="CV / Resume" file={resume} onPick={pickFile(setResume)} onClear={() => setResume(null)} />
-            <FilePicker label="Cover letter (optional)" file={coverLetter} onPick={pickFile(setCoverLetter)} onClear={() => setCoverLetter(null)} />
-            <p className="text-xs text-slate-500">PDF, Word or image, up to 10 MB. Files are stored privately and only your team can open them.</p>
+            <FilePicker label="CV" file={resume} onPick={pickFile(setResume)} onClear={() => setResume(null)} />
+            <FilePicker label="Lettre de motivation (facultatif)" file={coverLetter} onPick={pickFile(setCoverLetter)} onClear={() => setCoverLetter(null)} />
+            <p className="text-xs text-slate-500">PDF, Word ou image, 10 Mo maximum. Les fichiers sont privés : seule votre équipe peut les ouvrir.</p>
           </Card>
 
           {!!questions.length && (
             <Card className="space-y-4 p-6">
               <div>
-                <h2 className="text-sm font-semibold">Screening questions</h2>
-                <p className="text-xs text-slate-500">From this opening's application form. Optional when you add a candidate yourself.</p>
+                <h2 className="text-sm font-semibold">Questionnaire</h2>
+                <p className="text-xs text-slate-500">Questions du formulaire de cette offre. Facultatives quand vous ajoutez le candidat vous-même.</p>
               </div>
               {questions.map((q) => <QuestionInput key={q.id} q={q} />)}
             </Card>
@@ -177,30 +182,28 @@ export function AddCandidatePage() {
 
         <div className="space-y-6">
           <Card className="space-y-4 p-6">
-            <h2 className="text-sm font-semibold">Application</h2>
-            <Field label="Opening" htmlFor="opening">
-              <Select id="opening" value={openingId} onChange={(e) => setOpeningId(e.target.value)}>
-                <option value="">— No opening (talent pool) —</option>
+            <h2 className="text-sm font-semibold">Candidature</h2>
+            <Field label="Offre" htmlFor="opening">
+              <Select id="opening" value={openingId} onChange={(e) => { setOpeningId(e.target.value); setDomain(null) }}>
+                <option value="">— Aucune offre (vivier) —</option>
                 {(openings.data ?? []).map((o) => <option key={o.id} value={o.id}>{o.code} · {o.title}</option>)}
               </Select>
             </Field>
-            <Field label="Stage" htmlFor="stage">
+            <Field label="Étape" htmlFor="stage">
               <Select id="stage" name="stage" key={openingId ? 'with' : 'without'} defaultValue={openingId ? 'new' : 'talentpool'}>
                 {Constants.public.Enums.applicant_stage.map((s) => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
               </Select>
             </Field>
-            <Field label="Source" htmlFor="source">
-              <Select id="source" name="source" defaultValue="Dashboard">
-                {SOURCES.map((s) => <option key={s}>{s}</option>)}
-              </Select>
+            <Field label="Domaine" htmlFor="domain" hint={opening ? "Repris de l'offre ; vous pouvez le préciser." : 'Pour retrouver ce candidat dans le vivier.'}>
+              <DomainPicker id="domain" value={effectiveDomain} onChange={setDomain} />
             </Field>
             <Field label="Notes" htmlFor="notes">
-              <Textarea id="notes" name="notes" rows={4} placeholder="Referred by…, available from…" />
+              <Textarea id="notes" name="notes" rows={4} placeholder="Recommandé par…, disponible à partir du…" />
             </Field>
           </Card>
           <div className="flex gap-2">
-            <Link to={params.get('opening') ? `/openings/${params.get('opening')}` : '/applications'} className="flex-1"><Button type="button" variant="secondary" className="w-full">Cancel</Button></Link>
-            <Button type="submit" className="flex-1" loading={save.isPending}>Add candidate</Button>
+            <Link to={params.get('opening') ? `/openings/${params.get('opening')}` : '/applications'} className="flex-1"><Button type="button" variant="secondary" className="w-full">Annuler</Button></Link>
+            <Button type="submit" className="flex-1" loading={save.isPending}>Ajouter le candidat</Button>
           </div>
         </div>
       </form>
@@ -217,13 +220,13 @@ function FilePicker({ label, file, onPick, onClear }: { label: string; file: Fil
           <FileText className="size-6 text-brand-600" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{file.name}</p>
-            <p className="text-xs text-slate-500">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+            <p className="text-xs text-slate-500">{(file.size / 1024 / 1024).toFixed(2)} Mo</p>
           </div>
-          <button type="button" onClick={onClear} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label={`Remove ${label}`}><X className="size-4" /></button>
+          <button type="button" onClick={onClear} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label={`Retirer : ${label}`}><X className="size-4" /></button>
         </div>
       ) : (
         <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 px-4 py-6 text-sm text-slate-500 hover:border-brand-400 hover:bg-brand-50/40 hover:text-brand-700">
-          <Upload className="size-4" />Choose a file
+          <Upload className="size-4" />Choisir un fichier
           <input type="file" accept={RESUME_ACCEPT} className="sr-only" onChange={onPick} />
         </label>
       )}
@@ -246,8 +249,8 @@ function QuestionInput({ q }: { q: Question }) {
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium text-slate-700">{label}</legend>
           <div className="flex gap-4 text-sm">
-            <label className="flex items-center gap-2"><input type="radio" name={id} value="yes" className="accent-brand-600" />Yes</label>
-            <label className="flex items-center gap-2"><input type="radio" name={id} value="no" className="accent-brand-600" />No</label>
+            <label className="flex items-center gap-2"><input type="radio" name={id} value="yes" className="accent-brand-600" />Oui</label>
+            <label className="flex items-center gap-2"><input type="radio" name={id} value="no" className="accent-brand-600" />Non</label>
           </div>
         </fieldset>
       )
@@ -255,7 +258,7 @@ function QuestionInput({ q }: { q: Question }) {
       return (
         <Field label={label} htmlFor={id}>
           <Select id={id} name={id} defaultValue="">
-            <option value="">— Select —</option>
+            <option value="">— Choisir —</option>
             {q.options.map((o) => <option key={o}>{o}</option>)}
           </Select>
         </Field>
@@ -268,7 +271,7 @@ function QuestionInput({ q }: { q: Question }) {
         </fieldset>
       )
     case 'file':
-      return <p className="text-sm text-slate-500">{label} <span className="text-xs">(file questions are answered by candidates on the careers page)</span></p>
+      return <p className="text-sm text-slate-500">{label} <span className="text-xs">(les questions « fichier » sont remplies par les candidats sur la page carrières)</span></p>
     default:
       return <Field label={label} htmlFor={id}><Input id={id} name={id} /></Field>
   }

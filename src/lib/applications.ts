@@ -39,9 +39,9 @@ export function useMoveStage() {
 }
 
 export function validateResume(file: File): string | null {
-  if (file.size > RESUME_MAX_BYTES) return 'The file is larger than 10 MB.'
+  if (file.size > RESUME_MAX_BYTES) return 'Le fichier dépasse 10 Mo.'
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
-  if (!RESUME_ACCEPT.split(',').includes(`.${ext}`)) return 'Upload a PDF, Word document or image.'
+  if (!RESUME_ACCEPT.split(',').includes(`.${ext}`)) return 'Envoyez un PDF, un document Word ou une image.'
   return null
 }
 
@@ -50,7 +50,7 @@ export async function uploadApplicantFile(companyId: string, applicantId: string
   const ext = file.name.split('.').pop()?.toLowerCase() ?? 'pdf'
   const path = `${companyId}/${applicantId}/${kind}-${Date.now()}.${ext}`
   const { error } = await supabase.storage.from(RESUME_BUCKET).upload(path, file, { contentType: file.type || undefined })
-  if (error) throw new Error(`Upload failed: ${error.message}`)
+  if (error) throw new Error(`Échec de l'envoi : ${error.message}`)
   return path
 }
 

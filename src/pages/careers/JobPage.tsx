@@ -25,12 +25,12 @@ export function JobPage() {
 
   const apply = useMutation({
     mutationFn: async (form: FormData) => {
-      if (!data) throw new Error('This position is no longer available.')
+      if (!data) throw new Error("Ce poste n'est plus disponible.")
       const s = (k: string) => String(form.get(k) ?? '').trim()
       const answers = collectAnswers(data.questions, form)
       const missing = data.questions.find((q) => q.required && isEmpty(answers[q.id]))
-      if (missing) throw new Error(`Please answer: ${missing.title}`)
-      if (!resume) throw new Error('Please attach your CV.')
+      if (missing) throw new Error(`Veuillez répondre à : ${missing.title}`)
+      if (!resume) throw new Error('Veuillez joindre votre CV.')
 
       const folder = crypto.randomUUID()
       const resumePath = await uploadApplicationFile(data.company.id, folder, resume, 'resume')
@@ -78,9 +78,9 @@ export function JobPage() {
         <Card>
           <EmptyState
             icon={<Briefcase className="size-5" />}
-            title="This position is no longer available"
-            description="It may have been filled or closed."
-            action={<Link to={`/careers/${slug}`}><Button variant="secondary" size="sm">See open positions</Button></Link>}
+            title="Ce poste n'est plus disponible"
+            description="Il a peut-être été pourvu ou fermé."
+            action={<Link to={`/careers/${slug}`}><Button variant="secondary" size="sm">Voir les postes ouverts</Button></Link>}
           />
         </Card>
       </CareersShell>
@@ -94,11 +94,11 @@ export function JobPage() {
       <CareersShell companyName={company.name} slug={slug} website={company.website}>
         <Card className="p-10 text-center">
           <CheckCircle2 className="mx-auto size-12 text-emerald-500" />
-          <h1 className="mt-4 text-2xl font-semibold">Application sent</h1>
+          <h1 className="mt-4 text-2xl font-semibold">Candidature envoyée</h1>
           <p className="mx-auto mt-2 max-w-md text-slate-600">
-            Thank you for applying for <strong>{opening.title}</strong>. The {company.name} team will review your application and contact you if your profile matches.
+            Merci d'avoir postulé au poste de <strong>{opening.title}</strong>. L'équipe {company.name} étudiera votre candidature et vous contactera si votre profil correspond.
           </p>
-          <Link to={`/careers/${slug}`} className="mt-6 inline-block"><Button variant="secondary">See other positions</Button></Link>
+          <Link to={`/careers/${slug}`} className="mt-6 inline-block"><Button variant="secondary">Voir les autres postes</Button></Link>
         </Card>
       </CareersShell>
     )
@@ -107,7 +107,7 @@ export function JobPage() {
   return (
     <CareersShell companyName={company.name} slug={slug} website={company.website}>
       <Link to={`/careers/${slug}`} className="mb-6 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900">
-        <ArrowLeft className="size-4" />All positions
+        <ArrowLeft className="size-4" />Tous les postes
       </Link>
 
       <div className="mb-8">
@@ -116,44 +116,44 @@ export function JobPage() {
           {opening.experience && <Badge>{opening.experience}</Badge>}
         </div>
         <div className="mt-3"><OpeningMeta o={opening} /></div>
-        <p className="mt-2 text-xs text-slate-400">Ref. {opening.code} · posted {formatDate(opening.created_at)}</p>
+        <p className="mt-2 text-xs text-slate-400">Réf. {opening.code} · publiée le {formatDate(opening.created_at)}</p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-5">
         <section className="lg:col-span-3">
           <Card className="p-6">
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">About the role</h2>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Le poste</h2>
             {opening.description.trim() ? (
               <div className="whitespace-pre-wrap leading-relaxed text-slate-700">{opening.description}</div>
             ) : (
-              <p className="text-slate-500">Apply to learn more about this position.</p>
+              <p className="text-slate-500">Postulez pour en savoir plus sur ce poste.</p>
             )}
           </Card>
         </section>
 
         <section className="lg:col-span-2" aria-labelledby="apply-heading">
           <Card className="p-6 lg:sticky lg:top-6">
-            <h2 id="apply-heading" className="text-lg font-semibold">Apply for this position</h2>
+            <h2 id="apply-heading" className="text-lg font-semibold">Postuler à ce poste</h2>
             <form onSubmit={onSubmit} className="mt-4 space-y-4">
               {(formError || apply.error) && <Alert>{formError ?? apply.error!.message}</Alert>}
               <div className="grid grid-cols-2 gap-3">
-                <Field label="First name *" htmlFor="first_name"><Input id="first_name" name="first_name" autoComplete="given-name" required maxLength={100} /></Field>
-                <Field label="Last name *" htmlFor="last_name"><Input id="last_name" name="last_name" autoComplete="family-name" required maxLength={100} /></Field>
+                <Field label="Prénom *" htmlFor="first_name"><Input id="first_name" name="first_name" autoComplete="given-name" required maxLength={100} /></Field>
+                <Field label="Nom *" htmlFor="last_name"><Input id="last_name" name="last_name" autoComplete="family-name" required maxLength={100} /></Field>
               </div>
-              <Field label="Email *" htmlFor="email"><Input id="email" name="email" type="email" autoComplete="email" required /></Field>
-              <Field label="Mobile *" htmlFor="phone"><Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="+221 77 000 00 00" required minLength={6} maxLength={30} /></Field>
+              <Field label="E-mail *" htmlFor="email"><Input id="email" name="email" type="email" autoComplete="email" required /></Field>
+              <Field label="Téléphone *" htmlFor="phone"><Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="+221 77 000 00 00" required minLength={6} maxLength={30} /></Field>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Current city *" htmlFor="city"><Input id="city" name="city" autoComplete="address-level2" required maxLength={100} /></Field>
-                <Field label="Experience (years) *" htmlFor="experience"><Input id="experience" name="experience" type="number" min={0} max={60} required /></Field>
+                <Field label="Ville *" htmlFor="city"><Input id="city" name="city" autoComplete="address-level2" required maxLength={100} /></Field>
+                <Field label="Expérience (années) *" htmlFor="experience"><Input id="experience" name="experience" type="number" min={0} max={60} required /></Field>
               </div>
 
-              <Field label="Your main skills" htmlFor="skills" hint={opening.skills?.length ? 'Type and press Enter, or pick from the skills this role uses.' : 'Type a skill and press Enter.'}>
-                <TagInput id="skills" value={skills} onChange={setSkills} placeholder="e.g. Excel, Soudure TIG" suggestions={opening.skills ?? []} />
+              <Field label="Vos principales compétences" htmlFor="skills" hint={opening.skills?.length ? 'Tapez puis appuyez sur Entrée, ou choisissez parmi les compétences du poste.' : 'Tapez une compétence puis appuyez sur Entrée.'}>
+                <TagInput id="skills" value={skills} onChange={setSkills} placeholder="ex. Excel, Soudure TIG" suggestions={opening.skills ?? []} />
               </Field>
 
               <FilePick label="CV *" file={resume} onPick={pick(setResume)} onClear={() => setResume(null)} />
-              <FilePick label="Cover letter" file={coverLetter} onPick={pick(setCoverLetter)} onClear={() => setCoverLetter(null)} />
-              <p className="-mt-2 text-xs text-slate-500">PDF, Word or image, up to 10 MB.</p>
+              <FilePick label="Lettre de motivation" file={coverLetter} onPick={pick(setCoverLetter)} onClear={() => setCoverLetter(null)} />
+              <p className="-mt-2 text-xs text-slate-500">PDF, Word ou image, 10 Mo maximum.</p>
 
               {questions.map((q) => <PublicQuestionInput key={q.id} q={q} />)}
 
@@ -161,11 +161,11 @@ export function JobPage() {
                 <Checkbox
                   name="consent"
                   required
-                  label={<span className="text-xs text-slate-600">I agree that {company.name} stores and processes my personal data to assess my application.</span>}
+                  label={<span className="text-xs text-slate-600">J'accepte que {company.name} conserve et traite mes données personnelles pour étudier ma candidature.</span>}
                 />
               </div>
 
-              <Button type="submit" className="w-full" loading={apply.isPending}>Submit application</Button>
+              <Button type="submit" className="w-full" loading={apply.isPending}>Envoyer ma candidature</Button>
             </form>
           </Card>
         </section>
@@ -182,11 +182,11 @@ function FilePick({ label, file, onPick, onClear }: { label: string; file: File 
         <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2">
           <FileText className="size-5 text-brand-600" />
           <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
-          <button type="button" onClick={onClear} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label={`Remove ${label}`}><X className="size-4" /></button>
+          <button type="button" onClick={onClear} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label={`Retirer : ${label}`}><X className="size-4" /></button>
         </div>
       ) : (
         <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 px-3 py-4 text-sm text-slate-500 hover:border-brand-400 hover:text-brand-700">
-          <Upload className="size-4" />Choose a file
+          <Upload className="size-4" />Choisir un fichier
           <input type="file" accept={RESUME_ACCEPT} className="sr-only" onChange={onPick} />
         </label>
       )}
@@ -209,8 +209,8 @@ function PublicQuestionInput({ q }: { q: PublicQuestion }) {
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium text-slate-700">{label}</legend>
           <div className="flex gap-5 text-sm">
-            <label className="flex items-center gap-2"><input type="radio" name={id} value="yes" required={q.required} className="accent-brand-600" />Yes</label>
-            <label className="flex items-center gap-2"><input type="radio" name={id} value="no" className="accent-brand-600" />No</label>
+            <label className="flex items-center gap-2"><input type="radio" name={id} value="yes" required={q.required} className="accent-brand-600" />Oui</label>
+            <label className="flex items-center gap-2"><input type="radio" name={id} value="no" className="accent-brand-600" />Non</label>
           </div>
         </fieldset>
       )
@@ -218,7 +218,7 @@ function PublicQuestionInput({ q }: { q: PublicQuestion }) {
       return (
         <Field label={label} htmlFor={id}>
           <Select id={id} name={id} defaultValue="" required={q.required}>
-            <option value="">— Select —</option>
+            <option value="">— Choisir —</option>
             {q.options.map((o) => <option key={o}>{o}</option>)}
           </Select>
         </Field>

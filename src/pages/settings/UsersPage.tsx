@@ -13,30 +13,30 @@ type Role = Enums<'user_role'>
 type Invitation = Tables<'invitations'>
 
 export const ROLE_INFO: Record<Role, { label: string; hint: string; tone: 'violet' | 'blue' | 'slate' }> = {
-  admin: { label: 'Admin', hint: 'Everything, including users, locations and departments', tone: 'violet' },
-  recruiter: { label: 'Recruiter', hint: 'Openings, candidates, interviews and screening templates', tone: 'blue' },
-  viewer: { label: 'Viewer', hint: 'Read-only access', tone: 'slate' },
+  admin: { label: 'Administrateur', hint: 'Tout, y compris les utilisateurs, les sites et les départements', tone: 'violet' },
+  recruiter: { label: 'Recruteur', hint: 'Offres, candidats, entretiens et questionnaires', tone: 'blue' },
+  viewer: { label: 'Lecteur', hint: 'Accès en lecture seule', tone: 'slate' },
 }
 
 export const inviteUrl = (token: string) => `${window.location.origin}/invite/${token}`
 
 function inviteMailto(inv: Pick<Invitation, 'email' | 'role' | 'token'>, companyName: string, inviter: string) {
-  const subject = `Join ${companyName} on Profiler`
+  const subject = `Rejoignez ${companyName} sur Profiler`
   const body = [
-    'Hello,',
+    'Bonjour,',
     '',
-    `${inviter} invited you to join ${companyName} on Profiler as ${ROLE_INFO[inv.role].label}.`,
+    `${inviter} vous invite à rejoindre ${companyName} sur Profiler en tant que ${ROLE_INFO[inv.role].label.toLowerCase()}.`,
     '',
-    'Create your account with this link (valid for 14 days):',
+    'Créez votre compte avec ce lien (valable 14 jours) :',
     inviteUrl(inv.token),
     '',
-    'See you soon!',
+    'À bientôt !',
   ].join('\n')
   return `mailto:${encodeURIComponent(inv.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
 
 function friendly(message: string) {
-  if (message.includes('invitations_one_pending_per_email')) return 'There is already a pending invitation for this email.'
+  if (message.includes('invitations_one_pending_per_email')) return 'Une invitation est déjà en attente pour cette adresse e-mail.'
   return message
 }
 
@@ -74,17 +74,17 @@ export function UsersPage() {
 
   return (
     <>
-      <BackTo to="/settings" label="Settings" />
+      <BackTo to="/settings" label="Paramètres" />
       <PageHeader
-        title="Users"
-        description={isAdmin ? 'Invite your colleagues and choose what each person can do.' : 'People in your organization.'}
-        actions={isAdmin ? <Button onClick={() => setInviting(true)}><UserPlus className="size-4" />Invite user</Button> : undefined}
+        title="Utilisateurs"
+        description={isAdmin ? 'Invitez vos collègues et choisissez ce que chacun peut faire.' : 'Les membres de votre organisation.'}
+        actions={isAdmin ? <Button onClick={() => setInviting(true)}><UserPlus className="size-4" />Inviter un utilisateur</Button> : undefined}
       />
       {err && <div className="mb-4"><Alert>{err.message}</Alert></div>}
 
       <Card className="mb-6">
         <div className="border-b border-slate-100 px-5 py-3">
-          <h2 className="text-sm font-semibold">Team members</h2>
+          <h2 className="text-sm font-semibold">Membres de l'équipe</h2>
         </div>
         {members.isLoading ? (
           <div className="p-5"><Spinner /></div>
@@ -99,20 +99,20 @@ export function UsersPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-900">
                       {`${m.first_name} ${m.last_name}`.trim() || m.email}
-                      {self && <span className="ml-1.5 text-xs font-normal text-slate-400">(you)</span>}
+                      {self && <span className="ml-1.5 text-xs font-normal text-slate-400">(vous)</span>}
                     </p>
-                    <p className="truncate text-xs text-slate-500">{m.email} · joined {formatDate(m.created_at)}</p>
+                    <p className="truncate text-xs text-slate-500">{m.email} · arrivé(e) le {formatDate(m.created_at)}</p>
                   </div>
-                  {inactive && <Badge tone="red">Deactivated</Badge>}
+                  {inactive && <Badge tone="red">Désactivé</Badge>}
                   {isAdmin ? (
                     <Select
-                      aria-label={`Role of ${m.email}`}
+                      aria-label={`Rôle de ${m.email}`}
                       className="h-8 w-36"
                       value={m.role}
                       disabled={updateMember.isPending || inactive}
                       onChange={(e) => {
                         const role = e.target.value as Role
-                        if (self && role !== 'admin' && !confirm('You will lose admin rights, including access to this page. Continue?')) return
+                        if (self && role !== 'admin' && !confirm("Vous allez perdre vos droits d'administrateur, y compris l'accès à cette page. Continuer ?")) return
                         updateMember.mutate({ id: m.id, values: { role } })
                       }}
                     >
@@ -124,16 +124,16 @@ export function UsersPage() {
                   {isAdmin && !self && (
                     inactive ? (
                       <Button size="sm" variant="secondary" onClick={() => updateMember.mutate({ id: m.id, values: { status: 'active' } })}>
-                        <RotateCcw className="size-4" />Reactivate
+                        <RotateCcw className="size-4" />Réactiver
                       </Button>
                     ) : (
                       <Button
                         size="sm"
                         variant="ghost"
                         className="text-red-600 hover:bg-red-50"
-                        onClick={() => confirm(`Deactivate ${m.email}? They will immediately lose access to Profiler.`) && updateMember.mutate({ id: m.id, values: { status: 'inactive' } })}
+                        onClick={() => confirm(`Désactiver ${m.email} ? La personne perdra immédiatement l'accès à Profiler.`) && updateMember.mutate({ id: m.id, values: { status: 'inactive' } })}
                       >
-                        <Ban className="size-4" />Deactivate
+                        <Ban className="size-4" />Désactiver
                       </Button>
                     )
                   )}
@@ -147,16 +147,16 @@ export function UsersPage() {
       {isAdmin && (
         <Card>
           <div className="border-b border-slate-100 px-5 py-3">
-            <h2 className="text-sm font-semibold">Pending invitations</h2>
+            <h2 className="text-sm font-semibold">Invitations en attente</h2>
           </div>
           {invitations.isLoading ? (
             <div className="p-5"><Spinner /></div>
           ) : !invitations.data?.length ? (
             <EmptyState
               icon={<Users className="size-5" />}
-              title="No pending invitations"
-              description="Invite recruiters to share the work, or viewers such as hiring managers who only need to follow candidates."
-              action={<Button size="sm" onClick={() => setInviting(true)}><UserPlus className="size-4" />Invite user</Button>}
+              title="Aucune invitation en attente"
+              description="Invitez des recruteurs pour partager le travail, ou des lecteurs (managers, direction) qui suivent seulement les candidats."
+              action={<Button size="sm" onClick={() => setInviting(true)}><UserPlus className="size-4" />Inviter un utilisateur</Button>}
             />
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -167,20 +167,20 @@ export function UsersPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{inv.email}</p>
                       <p className="text-xs text-slate-500">
-                        {expired ? <span className="text-red-600">Expired {formatDate(inv.expires_at)}</span> : `Expires ${formatDate(inv.expires_at)}`}
+                        {expired ? <span className="text-red-600">Expirée le {formatDate(inv.expires_at)}</span> : `Expire le ${formatDate(inv.expires_at)}`}
                       </p>
                     </div>
                     <Badge tone={ROLE_INFO[inv.role].tone}>{ROLE_INFO[inv.role].label}</Badge>
                     {!expired && <CopyButton text={inviteUrl(inv.token)} />}
                     {!expired && (
-                      <a href={inviteMailto(inv, company, inviter)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Email invitation">
+                      <a href={inviteMailto(inv, company, inviter)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Envoyer l'invitation par e-mail">
                         <Mail className="size-4" />
                       </a>
                     )}
                     <button
-                      onClick={() => confirm(`Revoke the invitation for ${inv.email}?`) && revoke.mutate(inv.id)}
+                      onClick={() => confirm(`Révoquer l'invitation de ${inv.email} ?`) && revoke.mutate(inv.id)}
                       className="rounded-md p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
-                      title={expired ? 'Remove' : 'Revoke'}
+                      title={expired ? 'Supprimer' : 'Révoquer'}
                     >
                       <X className="size-4" />
                     </button>
@@ -203,7 +203,7 @@ function CopyButton({ text }: { text: string }) {
     <button
       onClick={() => navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}
       className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-      title="Copy invitation link"
+      title="Copier le lien d'invitation"
     >
       {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
     </button>
@@ -223,18 +223,18 @@ function InviteDialog({ company, inviter, onClose }: { company: string; inviter:
 
   if (created) {
     return (
-      <Dialog open onClose={onClose} title="Invitation created" footer={<Button onClick={onClose}>Done</Button>}>
+      <Dialog open onClose={onClose} title="Invitation créée" footer={<Button onClick={onClose}>Terminé</Button>}>
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
-            Send this link to <strong>{created.email}</strong>. They will create their password and join {company} as{' '}
-            <strong>{ROLE_INFO[created.role].label}</strong>. The link works once and expires in 14 days.
+            Envoyez ce lien à <strong>{created.email}</strong>. La personne créera son mot de passe et rejoindra {company} en tant que{' '}
+            <strong>{ROLE_INFO[created.role].label.toLowerCase()}</strong>. Le lien ne sert qu'une fois et expire dans 14 jours.
           </p>
           <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 pl-3">
-            <input readOnly value={inviteUrl(created.token)} className="min-w-0 flex-1 bg-transparent text-sm outline-none" onFocus={(e) => e.currentTarget.select()} aria-label="Invitation link" />
+            <input readOnly value={inviteUrl(created.token)} className="min-w-0 flex-1 bg-transparent text-sm outline-none" onFocus={(e) => e.currentTarget.select()} aria-label="Lien d'invitation" />
             <CopyButton text={inviteUrl(created.token)} />
           </div>
           <a href={inviteMailto(created, company, inviter)} className="block">
-            <Button variant="secondary" className="w-full"><Mail className="size-4" />Email the invitation</Button>
+            <Button variant="secondary" className="w-full"><Mail className="size-4" />Envoyer l'invitation par e-mail</Button>
           </a>
         </div>
       </Dialog>
@@ -245,8 +245,8 @@ function InviteDialog({ company, inviter, onClose }: { company: string; inviter:
     <Dialog
       open
       onClose={onClose}
-      title="Invite a user"
-      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" form="invite-user" loading={invite.isPending}>Create invitation</Button></>}
+      title="Inviter un utilisateur"
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button type="submit" form="invite-user" loading={invite.isPending}>Créer l'invitation</Button></>}
     >
       <form
         id="invite-user"
@@ -254,11 +254,11 @@ function InviteDialog({ company, inviter, onClose }: { company: string; inviter:
         className="space-y-4"
       >
         {invite.error && <Alert>{friendly(invite.error.message)}</Alert>}
-        <Field label="Work email" htmlFor="invite-email">
-          <Input id="invite-email" name="email" type="email" required autoFocus placeholder="colleague@company.sn" />
+        <Field label="E-mail professionnel" htmlFor="invite-email">
+          <Input id="invite-email" name="email" type="email" required autoFocus placeholder="collegue@entreprise.sn" />
         </Field>
         <fieldset className="space-y-2">
-          <legend className="mb-1.5 text-sm font-medium text-slate-700">Role</legend>
+          <legend className="mb-1.5 text-sm font-medium text-slate-700">Rôle</legend>
           {Constants.public.Enums.user_role.map((r) => (
             <label key={r} className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
               <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} className="mt-0.5 accent-brand-600" />

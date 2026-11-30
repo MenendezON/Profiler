@@ -21,7 +21,7 @@ export function InterviewItem({ row, compact }: { row: InterviewRow; compact?: b
   const needsFeedback = row.status === 'scheduled' && past
   const invite = inviteFromRow(row, profile?.company?.name ?? '')
   const where =
-    row.type === 'in_person' ? [row.location_name, row.meeting_details].filter(Boolean).join(' · ') || 'In person' : row.meeting_details || type.label
+    row.type === 'in_person' ? [row.location_name, row.meeting_details].filter(Boolean).join(' · ') || 'En présentiel' : row.meeting_details || type.label
 
   return (
     <div className={cn('flex gap-4 px-4 py-3', row.status === 'cancelled' && 'opacity-60')}>
@@ -44,7 +44,7 @@ export function InterviewItem({ row, compact }: { row: InterviewRow; compact?: b
           <span className="inline-flex min-w-0 items-center gap-1">
             <Icon className="size-3.5 shrink-0" />
             {row.type === 'video' && row.meeting_details?.startsWith('http') ? (
-              <a href={row.meeting_details} target="_blank" rel="noopener noreferrer" className="truncate text-brand-700 hover:underline">Join call</a>
+              <a href={row.meeting_details} target="_blank" rel="noopener noreferrer" className="truncate text-brand-700 hover:underline">Rejoindre la réunion</a>
             ) : (
               <span className="truncate">{where}</span>
             )}
@@ -58,37 +58,37 @@ export function InterviewItem({ row, compact }: { row: InterviewRow; compact?: b
             {row.feedback && <p className="w-full text-xs text-slate-600 line-clamp-2">{row.feedback}</p>}
           </div>
         )}
-        {row.status === 'cancelled' && <p className="mt-1 text-xs text-slate-500">Cancelled{row.cancel_reason ? ` — ${row.cancel_reason}` : ''}</p>}
+        {row.status === 'cancelled' && <p className="mt-1 text-xs text-slate-500">Annulé{row.cancel_reason ? ` — ${row.cancel_reason}` : ''}</p>}
       </div>
 
       <div className="flex shrink-0 items-start gap-1">
         {needsFeedback && canEdit && (
-          <Button size="sm" onClick={() => setDialog('feedback')}><ClipboardCheck className="size-4" />Feedback</Button>
+          <Button size="sm" onClick={() => setDialog('feedback')}><ClipboardCheck className="size-4" />Compte rendu</Button>
         )}
         <div className="relative">
-          <button onClick={() => setMenu((m) => !m)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Interview actions" aria-expanded={menu}>
+          <button onClick={() => setMenu((m) => !m)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Actions sur l'entretien" aria-expanded={menu}>
             <MoreHorizontal className="size-4" />
           </button>
           {menu && (
             <div className="absolute right-0 top-8 z-20 w-52 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg" onMouseLeave={() => setMenu(false)}>
               {row.status === 'scheduled' && (
                 <>
-                  {canEdit && <MenuButton icon={Mail} onClick={() => { setMenu(false); setDialog('email') }}>Email invitation</MenuButton>}
-                  <MenuButton icon={CalendarPlus} onClick={() => { setMenu(false); downloadIcs(invite) }}>Add to calendar</MenuButton>
+                  {canEdit && <MenuButton icon={Mail} onClick={() => { setMenu(false); setDialog('email') }}>Envoyer l'invitation</MenuButton>}
+                  <MenuButton icon={CalendarPlus} onClick={() => { setMenu(false); downloadIcs(invite) }}>Ajouter à l'agenda</MenuButton>
                   {canEdit && (
                     <>
-                      <MenuButton icon={CalendarClock} onClick={() => { setMenu(false); setDialog('reschedule') }}>Reschedule</MenuButton>
-                      <MenuButton icon={ClipboardCheck} onClick={() => { setMenu(false); setDialog('feedback') }}>Give feedback</MenuButton>
-                      <MenuButton icon={Ban} danger onClick={() => { setMenu(false); setDialog('cancel') }}>Cancel interview</MenuButton>
+                      <MenuButton icon={CalendarClock} onClick={() => { setMenu(false); setDialog('reschedule') }}>Replanifier</MenuButton>
+                      <MenuButton icon={ClipboardCheck} onClick={() => { setMenu(false); setDialog('feedback') }}>Rédiger le compte rendu</MenuButton>
+                      <MenuButton icon={Ban} danger onClick={() => { setMenu(false); setDialog('cancel') }}>Annuler l'entretien</MenuButton>
                     </>
                   )}
                 </>
               )}
               {row.status === 'completed' && canEdit && (
-                <MenuButton icon={ClipboardCheck} onClick={() => { setMenu(false); setDialog('feedback') }}>Edit feedback</MenuButton>
+                <MenuButton icon={ClipboardCheck} onClick={() => { setMenu(false); setDialog('feedback') }}>Modifier le compte rendu</MenuButton>
               )}
               {row.status === 'cancelled' && canEdit && (
-                <MenuButton icon={CalendarClock} onClick={() => { setMenu(false); setDialog('reschedule') }}>Schedule again</MenuButton>
+                <MenuButton icon={CalendarClock} onClick={() => { setMenu(false); setDialog('reschedule') }}>Planifier à nouveau</MenuButton>
               )}
             </div>
           )}
@@ -105,7 +105,7 @@ export function InterviewItem({ row, compact }: { row: InterviewRow; compact?: b
       {dialog === 'feedback' && <FeedbackDialog interview={row} onClose={() => setDialog(null)} />}
       {dialog === 'email' && (
         <SendEmailDialog
-          title="Email the invitation"
+          title="Envoyer l'invitation"
           kind="interview_invitation"
           recipient={{ applicationId: row.application_id!, firstName: row.first_name ?? '', lastName: row.last_name ?? '', email: row.email ?? '', jobTitle: row.opening_title }}
           extraVars={(lang) => interviewVars(invite, lang)}

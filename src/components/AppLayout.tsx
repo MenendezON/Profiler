@@ -6,12 +6,12 @@ import { cn } from '@/lib/utils'
 import { Spinner } from './ui'
 
 const nav = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/openings', label: 'Job Openings', icon: Briefcase },
-  { to: '/applications', label: 'Applications', icon: Users },
-  { to: '/interviews', label: 'Interviews', icon: CalendarClock },
-  { to: '/reports', label: 'Reports', icon: BarChart3 },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
+  { to: '/openings', label: "Offres d'emploi", icon: Briefcase },
+  { to: '/applications', label: 'Candidatures', icon: Users },
+  { to: '/interviews', label: 'Entretiens', icon: CalendarClock },
+  { to: '/reports', label: 'Rapports', icon: BarChart3 },
+  { to: '/settings', label: 'Paramètres', icon: Settings },
 ]
 
 export function RequireAuth() {
@@ -30,9 +30,9 @@ function ProfileGate() {
     return (
       <div className="flex h-full items-center justify-center p-6">
         <div className="max-w-sm text-center">
-          <h1 className="text-xl font-semibold">Access deactivated</h1>
-          <p className="mt-2 text-sm text-slate-600">An administrator of your organization has deactivated your account. Contact them if you think this is a mistake.</p>
-          <button onClick={signOut} className="mt-6 text-sm font-medium text-brand-600 hover:underline">Sign out</button>
+          <h1 className="text-xl font-semibold">Accès désactivé</h1>
+          <p className="mt-2 text-sm text-slate-600">Un administrateur de votre organisation a désactivé votre compte. Contactez-le si vous pensez qu'il s'agit d'une erreur.</p>
+          <button onClick={signOut} className="mt-6 text-sm font-medium text-brand-600 hover:underline">Se déconnecter</button>
         </div>
       </div>
     )
@@ -73,11 +73,11 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </div>
           <NavLink to="/settings/profile" onClick={onNavigate} className="min-w-0 flex-1 hover:opacity-80">
             <p className="truncate text-sm font-medium">{profile ? `${profile.first_name} ${profile.last_name}` : '…'}</p>
-            <p className="truncate text-xs text-slate-500">{profile?.company?.name}{profile ? ` · ${profile.role[0].toUpperCase()}${profile.role.slice(1)}` : ''}</p>
+            <p className="truncate text-xs text-slate-500">{profile?.company?.name}{profile ? ` · ${{ admin: 'Administrateur', recruiter: 'Recruteur', viewer: 'Lecteur' }[profile.role]}` : ''}</p>
           </NavLink>
-          <button onClick={signOut} title="Sign out" className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+          <button onClick={signOut} title="Se déconnecter" className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900">
             <LogOut className="size-4" />
-            <span className="sr-only">Sign out</span>
+            <span className="sr-only">Se déconnecter</span>
           </button>
         </div>
       </div>
@@ -99,7 +99,7 @@ function AppLayout() {
           <aside className="absolute inset-y-0 left-0 w-64 bg-white shadow-xl">
             <button onClick={() => setOpen(false)} className="absolute right-3 top-4 rounded-md p-1 text-slate-500 hover:bg-slate-100">
               <X className="size-5" />
-              <span className="sr-only">Close menu</span>
+              <span className="sr-only">Fermer le menu</span>
             </button>
             <Sidebar onNavigate={() => setOpen(false)} />
           </aside>
@@ -110,7 +110,7 @@ function AppLayout() {
         <header className="flex h-16 items-center border-b border-slate-200 bg-white px-4 lg:hidden">
           <button onClick={() => setOpen(true)} className="rounded-md p-2 text-slate-600 hover:bg-slate-100">
             <Menu className="size-5" />
-            <span className="sr-only">Open menu</span>
+            <span className="sr-only">Ouvrir le menu</span>
           </button>
           <span className="ml-2 font-semibold">Profiler</span>
         </header>
@@ -131,9 +131,9 @@ export function RequireRole({ edit, admin, children }: { edit?: boolean; admin?:
   if ((admin && !isAdmin) || (edit && !canEdit)) {
     return (
       <div className="mx-auto max-w-md py-16 text-center">
-        <h1 className="text-lg font-semibold">You don't have access to this page</h1>
+        <h1 className="text-lg font-semibold">Vous n'avez pas accès à cette page</h1>
         <p className="mt-2 text-sm text-slate-500">
-          {admin ? 'Only administrators can make this change.' : 'Your role is read-only.'} Ask an administrator if you need more access.
+          {admin ? 'Seuls les administrateurs peuvent faire cette modification.' : 'Votre rôle est en lecture seule.'} Demandez à un administrateur si vous avez besoin de plus de droits.
         </p>
       </div>
     )

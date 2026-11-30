@@ -20,19 +20,19 @@ export interface ScoreDetails {
 export const parseScoreDetails = (j: Json | null | undefined) => (j ?? { score: null }) as unknown as ScoreDetails
 
 export const COMPONENT_LABELS: Record<ScoreComponent['key'], string> = {
-  required_skills: 'Required skills',
-  preferred_skills: 'Nice-to-have skills',
-  experience: 'Experience',
-  answers: 'Screening answers',
-  location: 'Location',
-  resume: 'CV attached',
+  required_skills: 'Compétences requises',
+  preferred_skills: 'Compétences souhaitées',
+  experience: 'Expérience',
+  answers: 'Réponses au questionnaire',
+  location: 'Ville',
+  resume: 'CV joint',
 }
 
 /** Score bands used everywhere (list badge, filters, breakdown). */
 export const SCORE_BANDS = [
-  { min: 75, label: 'Strong match', tone: 'green' },
-  { min: 50, label: 'Partial match', tone: 'amber' },
-  { min: 0, label: 'Weak match', tone: 'red' },
+  { min: 75, label: 'Très proche du profil', short: 'Très proches', tone: 'green' },
+  { min: 50, label: 'Assez proche', short: 'Assez proches', tone: 'amber' },
+  { min: 0, label: 'Éloigné du profil', short: 'Éloignés', tone: 'red' },
 ] as const
 
 export const scoreBand = (score: number) => SCORE_BANDS.find((b) => score >= b.min)!

@@ -80,6 +80,12 @@ Invitations: an admin creates one in **Settings → Users** and shares the link 
 - Emails open in the user's own mail app (`mailto:`); `log_email_prepared()` lets editors add "Email to X: subject" to the timeline after checking role and company. Sending emails automatically would need an email provider (e.g. Resend/Brevo via an Edge Function).
 - `report_summary(from, to, opening?)` is `SECURITY INVOKER`, so RLS limits it to the caller's company. The funnel counts the highest stage each application ever reached (from the activity log), so a candidate rejected after an interview still counts as "Interviewed". Time to hire = first move to *Hired* minus application date.
 
+### Domaine, contrats et langue
+
+- **Domaine** (`openings.domain` + `subdomain`, ex-`industry`) : un seul référentiel pour les offres et les candidats (`applicants.domain`), défini dans `src/lib/domains.ts` (17 domaines et leurs sous-domaines). Le champ se cherche en tapant (`DomainPicker`), sans tenir compte des accents. Un candidat qui postule prend le domaine de l'offre ; la vue `applications` expose le domaine de l'offre, ou celui du candidat dans le vivier. Les rapports regroupent les candidatures par domaine (`by_domain`). La colonne `source` reste en base mais n'est plus affichée.
+- **Types de contrat** : CDI, CDD, Stage, Prestation (contrainte `openings_type_check`).
+- **Interface en français** : écrans, dates (`fr-FR`), messages d'erreur des fonctions SQL et historique (`activity_log`, y compris les entrées existantes, traduites par la migration `20261129000016`). Les modèles d'e-mail restent disponibles en français et en anglais.
+
 ### Candidate scoring
 
 Every application gets a **0–100 match score** against its opening, computed in the database by `private.compute_score()` (migration `20261129000015_application_scoring.sql`):

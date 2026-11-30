@@ -43,7 +43,7 @@ export function TagInput({ id, value, onChange, placeholder, suggestions = [], m
         {value.map((t) => (
           <span key={t} className="inline-flex items-center gap-1 rounded-md bg-slate-100 py-0.5 pl-2 pr-1 text-sm text-slate-700">
             {t}
-            <button type="button" onClick={() => onChange(value.filter((v) => v !== t))} className="rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700" aria-label={`Remove ${t}`}>
+            <button type="button" onClick={() => onChange(value.filter((v) => v !== t))} className="rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700" aria-label={`Retirer ${t}`}>
               <X className="h-3 w-3" />
             </button>
           </span>

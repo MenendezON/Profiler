@@ -4,6 +4,7 @@ import { CheckCircle2, FolderOpen, Search } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { formatDate, unwrap } from '@/lib/utils'
 import { initials, invalidateApplications } from '@/lib/applications'
+import { OPENING_STATUS } from '@/lib/constants'
 import { Alert, Avatar, Button, Dialog, EmptyState, Field, Input, Select, Spinner } from '@/components/ui'
 
 interface MoveResult { moved: number; skipped: string[] }
@@ -22,15 +23,15 @@ function useMoveToOpening() {
 
 function ResultView({ result, openingTitle, onClose }: { result: MoveResult; openingTitle: string; onClose: () => void }) {
   return (
-    <Dialog open onClose={onClose} title="Candidates moved" footer={<Button onClick={onClose}>Done</Button>}>
+    <Dialog open onClose={onClose} title="Candidats déplacés" footer={<Button onClick={onClose}>Terminé</Button>}>
       <div className="space-y-3 text-center">
         <CheckCircle2 className="mx-auto size-10 text-emerald-500" />
         <p className="text-sm text-slate-700">
-          {result.moved ? <><strong>{result.moved}</strong> candidate{result.moved > 1 ? 's' : ''} moved to <strong>{openingTitle}</strong> at the New stage.</> : 'No candidate was moved.'}
+          {result.moved ? <><strong>{result.moved}</strong> candidat{result.moved > 1 ? 's' : ''} déplacé{result.moved > 1 ? 's' : ''} vers <strong>{openingTitle}</strong>, à l'étape « Nouveau ».</> : "Aucun candidat n'a été déplacé."}
         </p>
         {!!result.skipped.length && (
           <p className="rounded-lg bg-amber-50 p-3 text-left text-sm text-amber-800">
-            Already in this opening, so left unchanged: {result.skipped.join(', ')}.
+            Déjà présents dans cette offre, donc inchangés : {result.skipped.join(', ')}.
           </p>
         )}
       </div>
@@ -61,16 +62,16 @@ export function MoveToOpeningDialog({ applicationIds, label, excludeOpeningId, o
     <Dialog
       open
       onClose={onClose}
-      title="Move to an opening"
-      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!target} loading={move.isPending} onClick={() => move.mutate({ ids: applicationIds, openingId: target })}>Move</Button></>}
+      title="Déplacer vers une offre"
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!target} loading={move.isPending} onClick={() => move.mutate({ ids: applicationIds, openingId: target })}>Déplacer</Button></>}
     >
       <div className="space-y-3">
         {move.error && <Alert>{move.error.message}</Alert>}
         <p className="text-sm text-slate-600">{label}</p>
-        <Field label="Opening" htmlFor="move-opening" hint="The candidate restarts at the New stage of that opening.">
+        <Field label="Offre" htmlFor="move-opening" hint="Le candidat repart à l'étape « Nouveau » de cette offre.">
           <Select id="move-opening" value={target} onChange={(e) => setTarget(e.target.value)}>
-            <option value="" disabled>— Select an opening —</option>
-            {choices.map((o) => <option key={o.id} value={o.id}>{o.code} · {o.title}{o.status !== 'published' ? ` (${o.status})` : ''}</option>)}
+            <option value="" disabled>— Choisir une offre —</option>
+            {choices.map((o) => <option key={o.id} value={o.id}>{o.code} · {o.title}{o.status !== 'published' ? ` (${OPENING_STATUS[o.status].label.toLowerCase()})` : ''}</option>)}
           </Select>
         </Field>
       </div>
@@ -113,12 +114,12 @@ export function TalentPoolPicker({ openingId, openingTitle, onClose }: { opening
       open
       size="lg"
       onClose={onClose}
-      title={`Add from talent pool — ${openingTitle}`}
+      title={`Ajouter depuis le vivier — ${openingTitle}`}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose}>Annuler</Button>
           <Button disabled={!selected.size} loading={move.isPending} onClick={() => move.mutate({ ids: [...selected], openingId })}>
-            Add {selected.size || ''} to this opening
+            Ajouter {selected.size || ''} à cette offre
           </Button>
         </>
       }
@@ -127,15 +128,15 @@ export function TalentPoolPicker({ openingId, openingTitle, onClose }: { opening
         {(move.error || pool.error) && <Alert>{(move.error ?? pool.error)!.message}</Alert>}
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, city, skill" className="pl-9" aria-label="Search talent pool" autoFocus />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un nom, e-mail, ville, compétence" className="pl-9" aria-label="Rechercher dans le vivier" autoFocus />
         </div>
         {pool.isLoading ? (
           <div className="flex justify-center py-8"><Spinner /></div>
         ) : !rows.length ? (
           <EmptyState
             icon={<FolderOpen className="size-5" />}
-            title={pool.data?.length ? 'No match' : 'Your talent pool is empty'}
-            description={pool.data?.length ? 'Try another search.' : 'Candidates you move to the talent pool, or add without an opening, appear here.'}
+            title={pool.data?.length ? 'Aucun résultat' : 'Votre vivier est vide'}
+            description={pool.data?.length ? 'Essayez une autre recherche.' : 'Les candidats placés dans le vivier, ou ajoutés sans offre, apparaissent ici.'}
           />
         ) : (
           <ul className="max-h-[50vh] divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
@@ -147,7 +148,7 @@ export function TalentPoolPicker({ openingId, openingTitle, onClose }: { opening
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-900">{r.full_name}</p>
                     <p className="truncate text-xs text-slate-500">
-                      {r.email}{r.city ? ` · ${r.city}` : ''}{r.opening_title ? ` · previously ${r.opening_title}` : ''}
+                      {r.email}{r.city ? ` · ${r.city}` : ''}{r.opening_title ? ` · auparavant ${r.opening_title}` : ''}
                     </p>
                   </div>
                   <span className="hidden text-xs text-slate-400 sm:block">{formatDate(r.updated_at!)}</span>

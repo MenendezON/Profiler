@@ -6,6 +6,7 @@ import { useProfile } from '@/lib/auth'
 import { Alert, Badge, Button, Card, Field, Input, PageHeader, Spinner } from '@/components/ui'
 import { BackTo } from './LocationsPages'
 import { ROLE_INFO } from './UsersPage'
+import { authError } from '@/lib/authErrors'
 
 export function ProfilePage() {
   const qc = useQueryClient()
@@ -21,9 +22,9 @@ export function ProfilePage() {
 
   const password = useMutation({
     mutationFn: async ({ pw, confirm }: { pw: string; confirm: string }) => {
-      if (pw !== confirm) throw new Error('The two passwords do not match.')
+      if (pw !== confirm) throw new Error('Les deux mots de passe ne correspondent pas.')
       const { error } = await supabase.auth.updateUser({ password: pw })
-      if (error) throw new Error(error.message)
+      if (error) throw new Error(authError(error.message))
     },
     onSuccess: () => setPwDone(true),
   })
@@ -32,8 +33,8 @@ export function ProfilePage() {
 
   return (
     <>
-      <BackTo to="/settings" label="Settings" />
-      <PageHeader title="My profile" />
+      <BackTo to="/settings" label="Paramètres" />
+      <PageHeader title="Mon profil" />
       <div className="grid max-w-3xl gap-6">
         <Card className="p-6">
           <form
@@ -50,24 +51,24 @@ export function ProfilePage() {
             className="grid gap-4 sm:grid-cols-2"
           >
             {save.error && <div className="sm:col-span-2"><Alert>{save.error.message}</Alert></div>}
-            <Field label="First name" htmlFor="p-first"><Input id="p-first" name="first_name" defaultValue={me.first_name} required /></Field>
-            <Field label="Last name" htmlFor="p-last"><Input id="p-last" name="last_name" defaultValue={me.last_name} required /></Field>
-            <Field label="Job title" htmlFor="p-title"><Input id="p-title" name="designation" defaultValue={me.designation} placeholder="HR Officer" /></Field>
-            <Field label="Email" htmlFor="p-email" hint="Used to sign in."><Input id="p-email" value={me.email} disabled readOnly /></Field>
+            <Field label="Prénom" htmlFor="p-first"><Input id="p-first" name="first_name" defaultValue={me.first_name} required /></Field>
+            <Field label="Nom" htmlFor="p-last"><Input id="p-last" name="last_name" defaultValue={me.last_name} required /></Field>
+            <Field label="Fonction" htmlFor="p-title"><Input id="p-title" name="designation" defaultValue={me.designation} placeholder="Chargé(e) RH" /></Field>
+            <Field label="E-mail" htmlFor="p-email" hint="Sert à vous connecter."><Input id="p-email" value={me.email} disabled readOnly /></Field>
             <div className="flex items-center justify-between sm:col-span-2">
               <span className="text-sm text-slate-500">
-                Role: <Badge tone={ROLE_INFO[me.role].tone}>{ROLE_INFO[me.role].label}</Badge>
+                Rôle : <Badge tone={ROLE_INFO[me.role].tone}>{ROLE_INFO[me.role].label}</Badge>
               </span>
               <div className="flex items-center gap-3">
-                {saved && <span className="text-sm text-emerald-600">Saved</span>}
-                <Button type="submit" loading={save.isPending}>Save</Button>
+                {saved && <span className="text-sm text-emerald-600">Enregistré</span>}
+                <Button type="submit" loading={save.isPending}>Enregistrer</Button>
               </div>
             </div>
           </form>
         </Card>
 
         <Card className="p-6">
-          <h2 className="mb-4 text-sm font-semibold">Change password</h2>
+          <h2 className="mb-4 text-sm font-semibold">Changer le mot de passe</h2>
           <form
             onSubmit={(e: FormEvent<HTMLFormElement>) => {
               e.preventDefault()
@@ -79,11 +80,11 @@ export function ProfilePage() {
             className="grid gap-4 sm:grid-cols-2"
           >
             {password.error && <div className="sm:col-span-2"><Alert>{password.error.message}</Alert></div>}
-            <Field label="New password" htmlFor="pw"><Input id="pw" name="pw" type="password" autoComplete="new-password" minLength={8} required /></Field>
-            <Field label="Repeat new password" htmlFor="pw2"><Input id="pw2" name="confirm" type="password" autoComplete="new-password" minLength={8} required /></Field>
+            <Field label="Nouveau mot de passe" htmlFor="pw"><Input id="pw" name="pw" type="password" autoComplete="new-password" minLength={8} required /></Field>
+            <Field label="Confirmer le mot de passe" htmlFor="pw2"><Input id="pw2" name="confirm" type="password" autoComplete="new-password" minLength={8} required /></Field>
             <div className="flex items-center justify-end gap-3 sm:col-span-2">
-              {pwDone && <span className="text-sm text-emerald-600">Password updated</span>}
-              <Button type="submit" variant="secondary" loading={password.isPending}>Update password</Button>
+              {pwDone && <span className="text-sm text-emerald-600">Mot de passe modifié</span>}
+              <Button type="submit" variant="secondary" loading={password.isPending}>Modifier le mot de passe</Button>
             </div>
           </form>
         </Card>

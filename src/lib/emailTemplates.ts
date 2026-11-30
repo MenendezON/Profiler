@@ -5,26 +5,26 @@ export type EmailTemplate = Tables<'email_templates'>
 export type TemplateKind = Enums<'email_template_kind'>
 
 export const KIND_LABELS: Record<TemplateKind, string> = {
-  acknowledgement: 'Application received',
-  interview_invitation: 'Interview invitation',
-  interview_cancellation: 'Interview cancelled',
-  rejection: 'Rejection',
-  offer: 'Job offer',
-  custom: 'Other',
+  acknowledgement: 'Accusé de réception',
+  interview_invitation: 'Invitation à un entretien',
+  interview_cancellation: 'Entretien annulé',
+  rejection: 'Refus',
+  offer: "Proposition d'embauche",
+  custom: 'Autre',
 }
 
 export const PLACEHOLDERS: { key: string; label: string; sample: string }[] = [
-  { key: 'candidate_first_name', label: 'Candidate first name', sample: 'Awa' },
-  { key: 'candidate_name', label: 'Candidate full name', sample: 'Awa Diop' },
-  { key: 'job_title', label: 'Job title', sample: 'IT Officer' },
-  { key: 'company_name', label: 'Company', sample: 'Fabrimetal Senegal' },
-  { key: 'sender_name', label: 'Your name', sample: 'Menendez Nelson' },
-  { key: 'interview_date', label: 'Interview date', sample: 'Tuesday 2 December 2026' },
-  { key: 'interview_time', label: 'Interview time', sample: '10:00' },
-  { key: 'interview_duration', label: 'Interview duration', sample: '60 min' },
-  { key: 'interview_location', label: 'Interview place / link', sample: 'Siège Dakar, Zone industrielle' },
-  { key: 'interviewer_name', label: 'Interviewer', sample: 'Marthe Diatta' },
-  { key: 'interview_message', label: 'Interview message', sample: 'Please bring a copy of your ID.' },
+  { key: 'candidate_first_name', label: 'Prénom du candidat', sample: 'Awa' },
+  { key: 'candidate_name', label: 'Nom complet du candidat', sample: 'Awa Diop' },
+  { key: 'job_title', label: 'Intitulé du poste', sample: 'Responsable informatique' },
+  { key: 'company_name', label: 'Entreprise', sample: 'Fabrimetal Senegal' },
+  { key: 'sender_name', label: 'Votre nom', sample: 'Menendez Nelson' },
+  { key: 'interview_date', label: "Date de l'entretien", sample: 'mardi 2 décembre 2026' },
+  { key: 'interview_time', label: "Heure de l'entretien", sample: '10:00' },
+  { key: 'interview_duration', label: "Durée de l'entretien", sample: '60 min' },
+  { key: 'interview_location', label: "Lieu / lien de l'entretien", sample: 'Siège Dakar, Zone industrielle' },
+  { key: 'interviewer_name', label: 'Intervieweur', sample: 'Marthe Diatta' },
+  { key: 'interview_message', label: "Message pour l'entretien", sample: "Merci d'apporter une copie de votre pièce d'identité." },
 ]
 
 export type TemplateVars = Partial<Record<string, string | null | undefined>>

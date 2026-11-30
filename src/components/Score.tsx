@@ -12,7 +12,7 @@ const TONE: Record<'green' | 'amber' | 'red', string> = {
 /** Compact score pill for lists: "82" in the band colour, or a knockout marker. */
 export function ScoreBadge({ score, knockout, className }: { score: number | null | undefined; knockout?: boolean | null; className?: string }) {
   if (score == null) {
-    return <span className={cn('inline-flex h-6 min-w-9 items-center justify-center rounded-md text-xs text-slate-400', className)} title="No scoring criteria on this opening">—</span>
+    return <span className={cn('inline-flex h-6 min-w-9 items-center justify-center rounded-md text-xs text-slate-400', className)} title="Aucun critère de notation sur cette offre">—</span>
   }
   const band = scoreBand(score)
   return (
@@ -22,8 +22,8 @@ export function ScoreBadge({ score, knockout, className }: { score: number | nul
         {score}
       </span>
       {knockout && (
-        <span className="inline-flex h-6 items-center gap-1 rounded-md bg-slate-900 px-1.5 text-[11px] font-medium text-white" title="Failed a knockout question">
-          <Ban className="h-3 w-3" /> KO
+        <span className="inline-flex h-6 items-center gap-1 rounded-md bg-slate-900 px-1.5 text-[11px] font-medium text-white" title="Réponse éliminatoire">
+          <Ban className="h-3 w-3" /> Éliminé
         </span>
       )}
     </span>
@@ -36,8 +36,8 @@ export function ScoreBreakdown({ details }: { details: ScoreDetails }) {
     return (
       <p className="text-sm text-slate-500">
         {details.reason === 'no_opening'
-          ? 'Candidates in the talent pool are scored once they are moved to an opening.'
-          : 'This opening has no scoring criteria yet. Add required skills, a minimum experience or ideal answers to rank candidates automatically.'}
+          ? "Les candidats du vivier sont notés une fois rattachés à une offre."
+          : "Cette offre n'a pas encore de critères de notation. Ajoutez des compétences requises, une expérience minimale ou des réponses attendues pour classer les candidats automatiquement."}
       </p>
     )
   }
@@ -48,14 +48,14 @@ export function ScoreBreakdown({ details }: { details: ScoreDetails }) {
         <span className={cn('inline-flex h-12 w-14 items-center justify-center rounded-lg text-xl font-semibold tabular-nums ring-1 ring-inset', TONE[band.tone])}>{details.score}</span>
         <div>
           <p className="text-sm font-medium text-slate-900">{band.label}</p>
-          <p className="text-xs text-slate-500">Computed from this opening's criteria. A guide for triage, not a decision.</p>
+          <p className="text-xs text-slate-500">Calculée selon les critères de l'offre. Une aide au tri, pas une décision.</p>
         </div>
       </div>
 
       {!!details.knockout?.length && (
         <div className="flex gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
           <Ban className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>Knockout: {details.knockout.join(', ')}</span>
+          <span>Éliminatoire : {details.knockout.join(', ')}</span>
         </div>
       )}
 
@@ -99,20 +99,20 @@ function describe(c: NonNullable<ScoreDetails['components']>[number]) {
         </div>
       )
     case 'experience':
-      return `${c.years} year${c.years === 1 ? '' : 's'} declared, ${c.required} required`
+      return `${c.years} an${c.years > 1 ? 's' : ''} déclaré${c.years > 1 ? 's' : ''}, ${c.required} requis`
     case 'answers':
       return (
         <div className="flex flex-wrap gap-1">
           {c.questions.map((q) => (
             <Item key={q.id} ok={q.answered === false ? null : q.ok >= 1 ? true : q.ok <= 0 ? false : null}>
-              {q.title}{q.answered === false ? ' (not answered)' : q.ok > 0 && q.ok < 1 ? ` (${Math.round(q.ok * 100)}%)` : ''}{q.knockout ? ' · knockout' : ''}
+              {q.title}{q.answered === false ? ' (sans réponse)' : q.ok > 0 && q.ok < 1 ? ` (${Math.round(q.ok * 100)} %)` : ''}{q.knockout ? ' · éliminatoire' : ''}
             </Item>
           ))}
         </div>
       )
     case 'location':
-      return `${c.city || 'No city'} — preferred: ${c.wanted.join(', ')}`
+      return `${c.city || 'Ville non renseignée'} — souhaitées : ${c.wanted.join(', ')}`
     case 'resume':
-      return c.has_resume ? 'CV on file' : 'No CV on file'
+      return c.has_resume ? 'CV au dossier' : 'Pas de CV au dossier'
   }
 }

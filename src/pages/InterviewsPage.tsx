@@ -12,10 +12,10 @@ import type { InterviewRow } from '@/components/interviews/InterviewDialogs'
 type Tab = 'upcoming' | 'feedback' | 'completed' | 'cancelled'
 
 const TABS: { id: Tab; label: string; icon: typeof CalendarClock; empty: string }[] = [
-  { id: 'upcoming', label: 'Upcoming', icon: CalendarClock, empty: 'No upcoming interviews. Schedule one from a candidate’s panel in Applications.' },
-  { id: 'feedback', label: 'Pending feedback', icon: ClipboardList, empty: 'Every past interview has feedback. Nice work.' },
-  { id: 'completed', label: 'Feedback given', icon: ClipboardCheck, empty: 'No feedback recorded yet.' },
-  { id: 'cancelled', label: 'Cancelled', icon: Ban, empty: 'No cancelled interviews.' },
+  { id: 'upcoming', label: 'À venir', icon: CalendarClock, empty: "Aucun entretien à venir. Planifiez-en un depuis la fiche d'un candidat." },
+  { id: 'feedback', label: 'Compte rendu à faire', icon: ClipboardList, empty: 'Tous les entretiens passés ont un compte rendu. Bravo.' },
+  { id: 'completed', label: 'Compte rendu fait', icon: ClipboardCheck, empty: 'Aucun compte rendu pour le moment.' },
+  { id: 'cancelled', label: 'Annulés', icon: Ban, empty: 'Aucun entretien annulé.' },
 ]
 
 function scoped(tab: Tab, nowIso: string, mine: string | null) {
@@ -77,7 +77,7 @@ export function InterviewsPage() {
 
   return (
     <>
-      <PageHeader title="Interviews" description="Upcoming interviews and the feedback your team still owes." />
+      <PageHeader title="Entretiens" description="Les entretiens à venir et les comptes rendus encore attendus." />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {TABS.map(({ id, label, icon: Icon }) => (
@@ -102,7 +102,7 @@ export function InterviewsPage() {
 
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-semibold text-slate-900">{current.label}</h2>
-        <Checkbox checked={onlyMine} onChange={(e) => set('mine', e.target.checked ? '1' : null)} label="Only my interviews" />
+        <Checkbox checked={onlyMine} onChange={(e) => set('mine', e.target.checked ? '1' : null)} label="Seulement mes entretiens" />
       </div>
 
       {list.error && <Alert>{list.error.message}</Alert>}
@@ -110,7 +110,7 @@ export function InterviewsPage() {
       {list.isLoading ? (
         <Card className="p-6"><Spinner /></Card>
       ) : !rows.length ? (
-        <Card><EmptyState icon={<CalendarDays className="size-5" />} title="Nothing here" description={current.empty} /></Card>
+        <Card><EmptyState icon={<CalendarDays className="size-5" />} title="Rien à afficher" description={current.empty} /></Card>
       ) : (
         <div className="space-y-4">
           {groups.map(([day, items]) => (

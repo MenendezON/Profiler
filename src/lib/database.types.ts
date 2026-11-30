@@ -61,6 +61,7 @@ export type Database = {
           company_id: string
           cover_letter_path: string | null
           created_at: string
+          domain: string
           email: string
           experience: number
           first_name: string
@@ -71,6 +72,7 @@ export type Database = {
           resume_path: string | null
           skills: string[]
           source: string
+          subdomain: string
           talent_pool: boolean
           updated_at: string
         }
@@ -79,6 +81,7 @@ export type Database = {
           company_id?: string
           cover_letter_path?: string | null
           created_at?: string
+          domain?: string
           email: string
           experience?: number
           first_name: string
@@ -89,6 +92,7 @@ export type Database = {
           resume_path?: string | null
           skills?: string[]
           source?: string
+          subdomain?: string
           talent_pool?: boolean
           updated_at?: string
         }
@@ -97,6 +101,7 @@ export type Database = {
           company_id?: string
           cover_letter_path?: string | null
           created_at?: string
+          domain?: string
           email?: string
           experience?: number
           first_name?: string
@@ -107,6 +112,7 @@ export type Database = {
           resume_path?: string | null
           skills?: string[]
           source?: string
+          subdomain?: string
           talent_pool?: boolean
           updated_at?: string
         }
@@ -461,9 +467,9 @@ export type Database = {
           created_by: string | null
           department_id: string | null
           description: string
+          domain: string
           experience: string
           id: string
-          industry: string
           location_id: string | null
           min_experience: number | null
           preferred_cities: string[]
@@ -471,6 +477,7 @@ export type Database = {
           remote: boolean
           required_skills: string[]
           status: Database["public"]["Enums"]["opening_status"]
+          subdomain: string
           template_id: string | null
           title: string
           type: string
@@ -483,9 +490,9 @@ export type Database = {
           created_by?: string | null
           department_id?: string | null
           description?: string
+          domain?: string
           experience?: string
           id?: string
-          industry?: string
           location_id?: string | null
           min_experience?: number | null
           preferred_cities?: string[]
@@ -493,6 +500,7 @@ export type Database = {
           remote?: boolean
           required_skills?: string[]
           status?: Database["public"]["Enums"]["opening_status"]
+          subdomain?: string
           template_id?: string | null
           title: string
           type?: string
@@ -505,9 +513,9 @@ export type Database = {
           created_by?: string | null
           department_id?: string | null
           description?: string
+          domain?: string
           experience?: string
           id?: string
-          industry?: string
           location_id?: string | null
           min_experience?: number | null
           preferred_cities?: string[]
@@ -515,6 +523,7 @@ export type Database = {
           remote?: boolean
           required_skills?: string[]
           status?: Database["public"]["Enums"]["opening_status"]
+          subdomain?: string
           template_id?: string | null
           title?: string
           type?: string
@@ -715,6 +724,7 @@ export type Database = {
           applicant_id: string | null
           city: string | null
           created_at: string | null
+          domain: string | null
           email: string | null
           experience: number | null
           first_name: string | null
@@ -735,6 +745,7 @@ export type Database = {
           skills: string[] | null
           source: string | null
           stage: Database["public"]["Enums"]["applicant_stage"] | null
+          subdomain: string | null
           updated_at: string | null
         }
         Relationships: []

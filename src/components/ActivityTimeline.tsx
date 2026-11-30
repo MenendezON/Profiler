@@ -31,11 +31,11 @@ const TONES: Record<string, string> = {
 
 export function relativeTime(iso: string) {
   const diff = (Date.now() - new Date(iso).getTime()) / 1000
-  if (diff < 60) return 'just now'
-  if (diff < 3600) return `${Math.floor(diff / 60)} min ago`
-  if (diff < 86400) return `${Math.floor(diff / 3600)} h ago`
-  if (diff < 7 * 86400) return `${Math.floor(diff / 86400)} d ago`
-  return new Date(iso).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
+  if (diff < 60) return "à l'instant"
+  if (diff < 3600) return `il y a ${Math.floor(diff / 60)} min`
+  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)} h`
+  if (diff < 7 * 86400) return `il y a ${Math.floor(diff / 86400)} j`
+  return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function toneFor(r: ActivityRow) {
@@ -46,7 +46,7 @@ function toneFor(r: ActivityRow) {
 
 export function ActivityItem({ row, compact }: { row: ActivityRow; compact?: boolean }) {
   const Icon = row.action === 'rated' ? Star : ICONS[row.entity_type ?? ''] ?? ClipboardList
-  const who = row.actor_name ?? row.actor_email ?? (row.entity_type === 'application' && row.action === 'applied' ? 'Candidate (careers page)' : 'System')
+  const who = row.actor_name ?? row.actor_email ?? (row.entity_type === 'application' && row.action === 'applied' ? 'Candidat (page carrières)' : 'Système')
   return (
     <li className={cn('flex gap-3', compact ? 'py-2' : 'px-5 py-3')}>
       <span className={cn('mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full', toneFor(row))}>
@@ -55,7 +55,7 @@ export function ActivityItem({ row, compact }: { row: ActivityRow; compact?: boo
       <div className="min-w-0 flex-1">
         <p className="text-sm text-slate-800">{row.summary}</p>
         <p className="mt-0.5 text-xs text-slate-500">
-          {who} · <time dateTime={row.created_at ?? undefined} title={new Date(row.created_at!).toLocaleString()}>{relativeTime(row.created_at!)}</time>
+          {who} · <time dateTime={row.created_at ?? undefined} title={new Date(row.created_at!).toLocaleString('fr-FR')}>{relativeTime(row.created_at!)}</time>
         </p>
       </div>
     </li>

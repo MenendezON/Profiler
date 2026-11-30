@@ -7,21 +7,21 @@ export type InterviewStatus = Enums<'interview_status'>
 export type InterviewDecision = Enums<'interview_decision'>
 
 export const INTERVIEW_TYPES: Record<InterviewType, { label: string; icon: typeof MapPin; detailsLabel: string; placeholder: string }> = {
-  in_person: { label: 'In person', icon: MapPin, detailsLabel: 'Room / address details', placeholder: 'Meeting room 2, 1st floor' },
-  phone: { label: 'Phone', icon: Phone, detailsLabel: 'Phone number to call', placeholder: '+221 77 000 00 00' },
-  video: { label: 'Video call', icon: Video, detailsLabel: 'Meeting link', placeholder: 'https://teams.microsoft.com/… or https://meet.google.com/…' },
+  in_person: { label: 'En présentiel', icon: MapPin, detailsLabel: 'Salle / précisions sur le lieu', placeholder: 'Salle de réunion 2, 1er étage' },
+  phone: { label: 'Téléphone', icon: Phone, detailsLabel: 'Numéro à appeler', placeholder: '+221 77 000 00 00' },
+  video: { label: 'Visioconférence', icon: Video, detailsLabel: 'Lien de la réunion', placeholder: 'https://teams.microsoft.com/… ou https://meet.google.com/…' },
 }
 
 export const DECISIONS: Record<InterviewDecision, { label: string; tone: 'green' | 'amber' | 'red' }> = {
-  hire: { label: 'Hire', tone: 'green' },
-  maybe: { label: 'Maybe', tone: 'amber' },
-  no_hire: { label: 'No hire', tone: 'red' },
+  hire: { label: 'À embaucher', tone: 'green' },
+  maybe: { label: 'À revoir', tone: 'amber' },
+  no_hire: { label: 'Ne pas embaucher', tone: 'red' },
 }
 
 export const STATUS_LABELS: Record<InterviewStatus, string> = {
-  scheduled: 'Scheduled',
-  completed: 'Feedback given',
-  cancelled: 'Cancelled',
+  scheduled: 'Planifié',
+  completed: 'Compte rendu fait',
+  cancelled: 'Annulé',
 }
 
 export const DURATIONS = [15, 30, 45, 60, 90, 120]
@@ -50,18 +50,18 @@ export function defaultSlot() {
 }
 
 export const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-export const formatTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+export const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
 export const formatDay = (iso: string) => {
   const d = new Date(iso)
   const today = new Date()
   const tomorrow = new Date()
   tomorrow.setDate(today.getDate() + 1)
-  if (d.toDateString() === today.toDateString()) return 'Today'
-  if (d.toDateString() === tomorrow.toDateString()) return 'Tomorrow'
-  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  if (d.toDateString() === today.toDateString()) return "Aujourd'hui"
+  if (d.toDateString() === tomorrow.toDateString()) return 'Demain'
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 export interface InviteInfo {
@@ -80,40 +80,40 @@ export interface InviteInfo {
 }
 
 function whereText(i: InviteInfo) {
-  if (i.type === 'video') return i.details ? `Video call: ${i.details}` : 'Video call (link to follow)'
-  if (i.type === 'phone') return i.details ? `Phone call: ${i.details}` : 'Phone call'
-  return [i.venue, i.details].filter(Boolean).join(' — ') || 'In person'
+  if (i.type === 'video') return i.details ? `Visioconférence : ${i.details}` : 'Visioconférence (lien à venir)'
+  if (i.type === 'phone') return i.details ? `Appel téléphonique : ${i.details}` : 'Appel téléphonique'
+  return [i.venue, i.details].filter(Boolean).join(' — ') || 'En présentiel'
 }
 
 export function inviteMailto(i: InviteInfo) {
-  const role = i.openingTitle ? ` for the ${i.openingTitle} position` : ''
-  const subject = `Interview invitation${i.openingTitle ? ` – ${i.openingTitle}` : ''} – ${i.companyName}`
+  const role = i.openingTitle ? ` pour le poste de ${i.openingTitle}` : ''
+  const subject = `Invitation à un entretien${i.openingTitle ? ` – ${i.openingTitle}` : ''} – ${i.companyName}`
   const lines = [
-    `Dear ${i.candidateName},`,
+    `Bonjour ${i.candidateName},`,
     '',
-    `Thank you for your interest in ${i.companyName}. We would like to invite you to an interview${role}.`,
+    `Merci de l'intérêt que vous portez à ${i.companyName}. Nous souhaitons vous inviter à un entretien${role}.`,
     '',
-    `When: ${formatDateTime(i.scheduledAt)} (${i.durationMinutes} min)`,
-    `Where: ${whereText(i)}`,
-    ...(i.interviewerName ? [`With: ${i.interviewerName}`] : []),
+    `Date : ${formatDateTime(i.scheduledAt)} (${i.durationMinutes} min)`,
+    `Lieu : ${whereText(i)}`,
+    ...(i.interviewerName ? [`Avec : ${i.interviewerName}`] : []),
     ...(i.message ? ['', i.message] : []),
     '',
-    'Please confirm your availability by replying to this email.',
+    'Merci de confirmer votre disponibilité en répondant à cet e-mail.',
     '',
-    'Best regards,',
+    'Cordialement,',
     i.companyName,
   ]
   return `mailto:${encodeURIComponent(i.candidateEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`
 }
 
 export function cancelMailto(i: InviteInfo) {
-  const subject = `Interview cancelled${i.openingTitle ? ` – ${i.openingTitle}` : ''} – ${i.companyName}`
+  const subject = `Entretien annulé${i.openingTitle ? ` – ${i.openingTitle}` : ''} – ${i.companyName}`
   const body = [
-    `Dear ${i.candidateName},`,
+    `Bonjour ${i.candidateName},`,
     '',
-    `We regret to inform you that the interview planned on ${formatDateTime(i.scheduledAt)} has been cancelled. We will contact you again if a new date is set.`,
+    `Nous avons le regret de vous informer que l'entretien prévu le ${formatDateTime(i.scheduledAt)} est annulé. Nous reviendrons vers vous si une nouvelle date est fixée.`,
     '',
-    'Best regards,',
+    'Cordialement,',
     i.companyName,
   ].join('\n')
   return `mailto:${encodeURIComponent(i.candidateEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
@@ -126,11 +126,11 @@ const icsDate = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{
 export function buildIcs(i: InviteInfo, method: 'REQUEST' | 'CANCEL' = 'REQUEST') {
   const start = new Date(i.scheduledAt)
   const end = new Date(start.getTime() + i.durationMinutes * 60_000)
-  const summary = `Interview: ${i.candidateName}${i.openingTitle ? ` – ${i.openingTitle}` : ''}`
+  const summary = `Entretien : ${i.candidateName}${i.openingTitle ? ` – ${i.openingTitle}` : ''}`
   const description = [
-    `Candidate: ${i.candidateName} <${i.candidateEmail}>`,
-    i.openingTitle ? `Position: ${i.openingTitle}` : null,
-    i.interviewerName ? `Interviewer: ${i.interviewerName}` : null,
+    `Candidat : ${i.candidateName} <${i.candidateEmail}>`,
+    i.openingTitle ? `Poste : ${i.openingTitle}` : null,
+    i.interviewerName ? `Intervieweur : ${i.interviewerName}` : null,
     i.message,
   ].filter(Boolean).join('\n')
   return [
@@ -158,7 +158,7 @@ export function downloadIcs(i: InviteInfo) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `interview-${i.candidateName.replace(/\s+/g, '-').toLowerCase()}.ics`
+  a.download = `entretien-${i.candidateName.replace(/\s+/g, '-').toLowerCase()}.ics`
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

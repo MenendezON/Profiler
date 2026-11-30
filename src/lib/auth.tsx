@@ -57,7 +57,7 @@ export const signOut = () => supabase.auth.signOut()
 
 export class AccessRevokedError extends Error {
   constructor() {
-    super('Your access to Profiler has been deactivated.')
+    super('Votre accès à Profiler a été désactivé.')
   }
 }
 

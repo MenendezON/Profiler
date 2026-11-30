@@ -77,7 +77,7 @@ export function ScheduleInterviewDialog({ candidate, interview, onClose }: {
     mutationFn: async (f: FormData) => {
       const s = (k: string) => String(f.get(k) ?? '').trim()
       const when = new Date(s('scheduled_at'))
-      if (Number.isNaN(when.getTime())) throw new Error('Pick a date and time.')
+      if (Number.isNaN(when.getTime())) throw new Error('Choisissez une date et une heure.')
       const values = {
         scheduled_at: when.toISOString(),
         duration_minutes: Number(s('duration_minutes')),
@@ -121,7 +121,7 @@ export function ScheduleInterviewDialog({ candidate, interview, onClose }: {
   if (saved && emailing) {
     return (
       <SendEmailDialog
-        title="Email the invitation"
+        title="Envoyer l'invitation"
         kind="interview_invitation"
         recipient={{ applicationId: candidate.applicationId, firstName: candidate.firstName, lastName: candidate.lastName, email: candidate.candidateEmail, jobTitle: candidate.openingTitle }}
         extraVars={(lang) => interviewVars(saved, lang)}
@@ -132,16 +132,16 @@ export function ScheduleInterviewDialog({ candidate, interview, onClose }: {
 
   if (saved) {
     return (
-      <Dialog open onClose={onClose} title={isEdit ? 'Interview updated' : 'Interview scheduled'} footer={<Button onClick={onClose}>Done</Button>}>
+      <Dialog open onClose={onClose} title={isEdit ? 'Entretien modifié' : 'Entretien planifié'} footer={<Button onClick={onClose}>Terminé</Button>}>
         <div className="space-y-4 text-center">
           <CheckCircle2 className="mx-auto size-10 text-emerald-500" />
           <p className="text-sm text-slate-600">
             <strong>{saved.candidateName}</strong> · {formatDateTime(saved.scheduledAt)}
           </p>
-          <p className="text-sm text-slate-500">Let the candidate know and add it to your calendar:</p>
+          <p className="text-sm text-slate-500">Prévenez le candidat et ajoutez l'entretien à votre agenda :</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button variant="secondary" onClick={() => setEmailing(true)}><Mail className="size-4" />Email candidate</Button>
-            <Button variant="secondary" onClick={() => downloadIcs(saved)}><CalendarPlus className="size-4" />Add to calendar (.ics)</Button>
+            <Button variant="secondary" onClick={() => setEmailing(true)}><Mail className="size-4" />Écrire au candidat</Button>
+            <Button variant="secondary" onClick={() => downloadIcs(saved)}><CalendarPlus className="size-4" />Ajouter à l'agenda (.ics)</Button>
           </div>
         </div>
       </Dialog>
@@ -151,7 +151,7 @@ export function ScheduleInterviewDialog({ candidate, interview, onClose }: {
   // Wait for venues/interviewers: uncontrolled <select> defaults only apply to options present on first render.
   if (options.isLoading || !profile) {
     return (
-      <Dialog open size="lg" onClose={onClose} title={isEdit ? 'Reschedule interview' : 'Schedule interview'}>
+      <Dialog open size="lg" onClose={onClose} title={isEdit ? "Replanifier l'entretien" : 'Planifier un entretien'}>
         <div className="flex justify-center py-10"><Spinner /></div>
       </Dialog>
     )
@@ -165,18 +165,18 @@ export function ScheduleInterviewDialog({ candidate, interview, onClose }: {
       open
       size="lg"
       onClose={onClose}
-      title={isEdit ? `Reschedule interview — ${candidate.candidateName}` : `Schedule interview — ${candidate.candidateName}`}
+      title={isEdit ? `Replanifier l'entretien — ${candidate.candidateName}` : `Planifier un entretien — ${candidate.candidateName}`}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="schedule-interview" loading={save.isPending}>{isEdit ? 'Save changes' : 'Schedule'}</Button>
+          <Button variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button type="submit" form="schedule-interview" loading={save.isPending}>{isEdit ? 'Enregistrer' : 'Planifier'}</Button>
         </>
       }
     >
       <form id="schedule-interview" onSubmit={onSubmit} className="space-y-4">
         {(save.error || options.error) && <Alert>{(save.error ?? options.error)!.message}</Alert>}
         <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
-          <Field label="Date & time" htmlFor="scheduled_at">
+          <Field label="Date et heure" htmlFor="scheduled_at">
             <Input
               id="scheduled_at"
               name="scheduled_at"
@@ -185,7 +185,7 @@ export function ScheduleInterviewDialog({ candidate, interview, onClose }: {
               defaultValue={interview?.scheduled_at ? toLocalInput(interview.scheduled_at) : defaultSlot()}
             />
           </Field>
-          <Field label="Duration" htmlFor="duration_minutes">
+          <Field label="Durée" htmlFor="duration_minutes">
             <Select id="duration_minutes" name="duration_minutes" defaultValue={String(interview?.duration_minutes ?? 60)}>
               {DURATIONS.map((d) => <option key={d} value={d}>{d} min</option>)}
             </Select>
@@ -193,7 +193,7 @@ export function ScheduleInterviewDialog({ candidate, interview, onClose }: {
         </div>
 
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-slate-700">Interview type</legend>
+          <legend className="mb-1.5 text-sm font-medium text-slate-700">Type d'entretien</legend>
           <div className="grid grid-cols-3 gap-2">
             {Constants.public.Enums.interview_type.map((t) => {
               const Icon = INTERVIEW_TYPES[t].icon
@@ -216,9 +216,9 @@ export function ScheduleInterviewDialog({ candidate, interview, onClose }: {
         </fieldset>
 
         {type === 'in_person' && (
-          <Field label="Venue" htmlFor="location_id">
+          <Field label="Lieu" htmlFor="location_id">
             <Select id="location_id" name="location_id" defaultValue={interview?.location_id ?? locations[0]?.id ?? ''}>
-              <option value="">— No saved location —</option>
+              <option value="">— Aucun site enregistré —</option>
               {locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.city})</option>)}
             </Select>
           </Field>
@@ -234,19 +234,19 @@ export function ScheduleInterviewDialog({ candidate, interview, onClose }: {
           />
         </Field>
 
-        <Field label="Interviewer" htmlFor="interviewer_id">
+        <Field label="Intervieweur" htmlFor="interviewer_id">
           <Select id="interviewer_id" name="interviewer_id" defaultValue={interview?.interviewer_id ?? profile?.id ?? ''}>
-            <option value="">— Not assigned —</option>
+            <option value="">— Non attribué —</option>
             {people.map((p) => <option key={p.id} value={p.id}>{`${p.first_name} ${p.last_name}`.trim() || p.email}</option>)}
           </Select>
         </Field>
 
-        <Field label="Message for the candidate (optional)" htmlFor="message" hint="Included in the invitation email.">
-          <Textarea id="message" name="message" rows={3} defaultValue={interview?.message ?? ''} placeholder="Please bring a copy of your ID and diplomas." />
+        <Field label="Message pour le candidat (facultatif)" htmlFor="message" hint="Ajouté à l'e-mail d'invitation.">
+          <Textarea id="message" name="message" rows={3} defaultValue={interview?.message ?? ''} placeholder="Merci d'apporter une copie de votre pièce d'identité et de vos diplômes." />
         </Field>
 
         {canAdvance && (
-          <Checkbox name="advance" defaultChecked label={<>Move the candidate to <strong>{STAGE_LABELS.interviewed}</strong></>} />
+          <Checkbox name="advance" defaultChecked label={<>Passer le candidat à l'étape <strong>{STAGE_LABELS.interviewed}</strong></>} />
         )}
       </form>
     </Dialog>
@@ -265,7 +265,7 @@ export function FeedbackDialog({ interview, onClose }: { interview: InterviewRow
 
   const save = useMutation({
     mutationFn: async (f: FormData) => {
-      if (!decision) throw new Error('Choose a recommendation.')
+      if (!decision) throw new Error('Choisissez une recommandation.')
       unwrap(
         await supabase
           .from('interviews')
@@ -284,11 +284,11 @@ export function FeedbackDialog({ interview, onClose }: { interview: InterviewRow
       open
       size="lg"
       onClose={onClose}
-      title={`Interview feedback — ${interview.full_name}`}
+      title={`Compte rendu d'entretien — ${interview.full_name}`}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="interview-feedback" loading={save.isPending}>Save feedback</Button>
+          <Button variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button type="submit" form="interview-feedback" loading={save.isPending}>Enregistrer le compte rendu</Button>
         </>
       }
     >
@@ -296,7 +296,7 @@ export function FeedbackDialog({ interview, onClose }: { interview: InterviewRow
         {save.error && <Alert>{save.error.message}</Alert>}
         <p className="text-sm text-slate-500">{formatDateTime(interview.scheduled_at!)}{interview.opening_title ? ` · ${interview.opening_title}` : ''}</p>
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-slate-700">Recommendation</legend>
+          <legend className="mb-1.5 text-sm font-medium text-slate-700">Recommandation</legend>
           <div className="grid grid-cols-3 gap-2">
             {Constants.public.Enums.interview_decision.map((d) => (
               <button
@@ -319,14 +319,14 @@ export function FeedbackDialog({ interview, onClose }: { interview: InterviewRow
           </div>
         </fieldset>
         <div>
-          <p className="mb-1.5 text-sm font-medium text-slate-700">Rating</p>
+          <p className="mb-1.5 text-sm font-medium text-slate-700">Note</p>
           <Stars value={rating} onChange={setRating} size="md" />
         </div>
-        <Field label="Remarks" htmlFor="feedback">
-          <Textarea id="feedback" name="feedback" rows={5} defaultValue={interview.feedback ?? ''} placeholder="Strengths, concerns, salary expectations, availability…" required />
+        <Field label="Remarques" htmlFor="feedback">
+          <Textarea id="feedback" name="feedback" rows={5} defaultValue={interview.feedback ?? ''} placeholder="Points forts, réserves, prétentions salariales, disponibilité…" required />
         </Field>
         {next && (
-          <Checkbox key={next} name="move" defaultChecked label={<>Move the candidate to <strong>{STAGE_LABELS[next]}</strong></>} />
+          <Checkbox key={next} name="move" defaultChecked label={<>Passer le candidat à l'étape <strong>{STAGE_LABELS[next]}</strong></>} />
         )}
       </form>
     </Dialog>
@@ -351,7 +351,7 @@ export function CancelInterviewDialog({ interview, onClose }: { interview: Inter
     const info = inviteFromRow(interview, profile?.company?.name ?? '')
     return (
       <SendEmailDialog
-        title="Tell the candidate"
+        title="Prévenir le candidat"
         kind="interview_cancellation"
         recipient={{ applicationId: interview.application_id!, firstName: interview.first_name ?? '', lastName: interview.last_name ?? '', email: interview.email ?? '', jobTitle: interview.opening_title }}
         extraVars={(lang) => interviewVars(info, lang)}
@@ -362,10 +362,10 @@ export function CancelInterviewDialog({ interview, onClose }: { interview: Inter
 
   if (done) {
     return (
-      <Dialog open onClose={onClose} title="Interview cancelled" footer={<Button onClick={onClose}>Done</Button>}>
+      <Dialog open onClose={onClose} title="Entretien annulé" footer={<Button onClick={onClose}>Terminé</Button>}>
         <div className="space-y-3 text-center">
-          <p className="text-sm text-slate-600">Let {interview.full_name} know:</p>
-          <Button variant="secondary" onClick={() => setEmailing(true)}><Mail className="size-4" />Email candidate</Button>
+          <p className="text-sm text-slate-600">Prévenez {interview.full_name} :</p>
+          <Button variant="secondary" onClick={() => setEmailing(true)}><Mail className="size-4" />Écrire au candidat</Button>
         </div>
       </Dialog>
     )
@@ -375,11 +375,11 @@ export function CancelInterviewDialog({ interview, onClose }: { interview: Inter
     <Dialog
       open
       onClose={onClose}
-      title="Cancel interview?"
+      title="Annuler l'entretien ?"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Keep it</Button>
-          <Button variant="danger" type="submit" form="cancel-interview" loading={cancel.isPending}>Cancel interview</Button>
+          <Button variant="secondary" onClick={onClose}>Conserver</Button>
+          <Button variant="danger" type="submit" form="cancel-interview" loading={cancel.isPending}>Annuler l'entretien</Button>
         </>
       }
     >
@@ -390,8 +390,8 @@ export function CancelInterviewDialog({ interview, onClose }: { interview: Inter
       >
         {cancel.error && <Alert>{cancel.error.message}</Alert>}
         <p className="text-sm text-slate-600">{interview.full_name} · {formatDateTime(interview.scheduled_at!)}</p>
-        <Field label="Reason (optional, internal)" htmlFor="reason">
-          <Input id="reason" name="reason" placeholder="Candidate unavailable, position on hold…" />
+        <Field label="Motif (facultatif, interne)" htmlFor="reason">
+          <Input id="reason" name="reason" placeholder="Candidat indisponible, poste suspendu…" />
         </Field>
       </form>
     </Dialog>

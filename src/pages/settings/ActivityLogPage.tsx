@@ -10,12 +10,12 @@ import { BackTo } from './LocationsPages'
 const PAGE = 50
 
 const TYPES: { value: string; label: string; entities: string[] }[] = [
-  { value: '', label: 'All activity', entities: [] },
-  { value: 'pipeline', label: 'Candidates & applications', entities: ['application', 'candidate'] },
-  { value: 'interview', label: 'Interviews', entities: ['interview'] },
-  { value: 'opening', label: 'Job openings', entities: ['opening'] },
-  { value: 'team', label: 'Team & invitations', entities: ['user', 'invitation'] },
-  { value: 'settings', label: 'Settings', entities: ['template', 'email template', 'location', 'department'] },
+  { value: '', label: 'Toute l\'activité', entities: [] },
+  { value: 'pipeline', label: 'Candidats et candidatures', entities: ['application', 'candidate'] },
+  { value: 'interview', label: 'Entretiens', entities: ['interview'] },
+  { value: 'opening', label: "Offres d'emploi", entities: ['opening'] },
+  { value: 'team', label: 'Équipe et invitations', entities: ['user', 'invitation'] },
+  { value: 'settings', label: 'Paramètres', entities: ['template', 'email template', 'location', 'department'] },
 ]
 
 export function ActivityLogPage() {
@@ -56,26 +56,26 @@ export function ActivityLogPage() {
   const rows = feed.data?.pages.flat() ?? []
   const groups = new Map<string, ActivityRow[]>()
   for (const r of rows) {
-    const day = new Date(r.created_at!).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    const day = new Date(r.created_at!).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     groups.set(day, [...(groups.get(day) ?? []), r])
   }
 
   return (
     <>
-      <BackTo to="/settings" label="Settings" />
-      <PageHeader title="Activity log" description="Everything that happened in your account, recorded automatically. Entries can't be edited or deleted." />
+      <BackTo to="/settings" label="Paramètres" />
+      <PageHeader title="Journal d'activité" description="Tout ce qui s'est passé dans votre compte, enregistré automatiquement. Les entrées ne peuvent être ni modifiées ni supprimées." />
 
       <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Select value={type} onChange={(e) => set('type', e.target.value)} aria-label="Type">
           {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </Select>
-        <Select value={actor} onChange={(e) => set('actor', e.target.value)} aria-label="Person">
-          <option value="">Everyone</option>
+        <Select value={actor} onChange={(e) => set('actor', e.target.value)} aria-label="Personne">
+          <option value="">Tout le monde</option>
           {(members.data ?? []).map((m) => <option key={m.id} value={m.id}>{`${m.first_name} ${m.last_name}`.trim() || m.email}</option>)}
-          <option value="none">Candidates & system</option>
+          <option value="none">Candidats et système</option>
         </Select>
-        <Input type="date" value={from} onChange={(e) => set('from', e.target.value)} aria-label="From date" />
-        <Input type="date" value={to} onChange={(e) => set('to', e.target.value)} aria-label="To date" />
+        <Input type="date" value={from} onChange={(e) => set('from', e.target.value)} aria-label="Date de début" />
+        <Input type="date" value={to} onChange={(e) => set('to', e.target.value)} aria-label="Date de fin" />
       </div>
 
       {feed.error && <Alert>{feed.error.message}</Alert>}
@@ -83,7 +83,7 @@ export function ActivityLogPage() {
       {feed.isLoading ? (
         <Card className="p-6"><Spinner /></Card>
       ) : !rows.length ? (
-        <Card><EmptyState icon={<History className="size-5" />} title="No activity" description="Nothing matches these filters yet." /></Card>
+        <Card><EmptyState icon={<History className="size-5" />} title="Aucune activité" description="Rien ne correspond à ces filtres pour le moment." /></Card>
       ) : (
         <div className="space-y-4">
           {[...groups.entries()].map(([day, items]) => (
@@ -94,7 +94,7 @@ export function ActivityLogPage() {
           ))}
           {feed.hasNextPage && (
             <div className="text-center">
-              <Button variant="secondary" loading={feed.isFetchingNextPage} onClick={() => feed.fetchNextPage()}>Load more</Button>
+              <Button variant="secondary" loading={feed.isFetchingNextPage} onClick={() => feed.fetchNextPage()}>Afficher plus</Button>
             </div>
           )}
         </div>

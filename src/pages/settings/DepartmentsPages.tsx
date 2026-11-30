@@ -24,11 +24,11 @@ export function DepartmentsListPage() {
 
   return (
     <>
-      <BackTo to="/settings" label="Settings" />
+      <BackTo to="/settings" label="Paramètres" />
       <PageHeader
-        title="Departments"
-        description="Teams that own your job openings."
-        actions={<Can admin><Link to="new"><Button><Plus className="size-4" />Add department</Button></Link></Can>}
+        title="Départements"
+        description="Équipes responsables de vos offres."
+        actions={<Can admin><Link to="new"><Button><Plus className="size-4" />Ajouter un département</Button></Link></Can>}
       />
       {error && <Alert>{error.message}</Alert>}
       {remove.error && <Alert>{remove.error.message}</Alert>}
@@ -38,9 +38,9 @@ export function DepartmentsListPage() {
         ) : !data?.length ? (
           <EmptyState
             icon={<Building2 className="size-5" />}
-            title="No departments yet"
-            description="Create departments like Human Resources or Information Technology."
-            action={<Can admin><Link to="new"><Button size="sm"><Plus className="size-4" />Add department</Button></Link></Can>}
+            title="Aucun département pour le moment"
+            description="Créez des départements comme Ressources humaines ou Informatique."
+            action={<Can admin><Link to="new"><Button size="sm"><Plus className="size-4" />Ajouter un département</Button></Link></Can>}
           />
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -49,16 +49,16 @@ export function DepartmentsListPage() {
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-slate-900">{d.name}</p>
                   <p className="text-xs text-slate-500">
-                    {d.openings[0]?.count ?? 0} opening(s) · created {formatDate(d.created_at)}
+                    {d.openings[0]?.count ?? 0} offre(s) · créé le {formatDate(d.created_at)}
                   </p>
                 </div>
-                {isAdmin && <><Link to={`${d.id}/edit`} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Edit">
+                {isAdmin && <><Link to={`${d.id}/edit`} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Modifier">
                   <Pencil className="size-4" />
                 </Link>
                 <button
-                  title="Delete"
+                  title="Supprimer"
                   className="rounded-md p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
-                  onClick={() => confirm(`Delete “${d.name}”?`) && remove.mutate(d.id)}
+                  onClick={() => confirm(`Supprimer « ${d.name} » ?`) && remove.mutate(d.id)}
                 >
                   <Trash2 className="size-4" />
                 </button></>}
@@ -103,17 +103,17 @@ export function DepartmentFormPage() {
 
   return (
     <>
-      <BackTo to="/settings/departments" label="Departments" />
-      <PageHeader title={isEdit ? 'Edit department' : 'New department'} />
+      <BackTo to="/settings/departments" label="Départements" />
+      <PageHeader title={isEdit ? 'Modifier le département' : 'Nouveau département'} />
       <Card className="max-w-xl p-6">
         <form onSubmit={onSubmit} className="space-y-4">
           {(save.error || existing.error) && <Alert>{(save.error ?? existing.error)!.message}</Alert>}
-          <Field label="Name" htmlFor="name">
-            <Input id="name" name="name" defaultValue={existing.data?.name} placeholder="Human Resources" required />
+          <Field label="Nom" htmlFor="name">
+            <Input id="name" name="name" defaultValue={existing.data?.name} placeholder="Ressources humaines" required />
           </Field>
           <div className="flex justify-end gap-2 pt-2">
-            <Link to="/settings/departments"><Button type="button" variant="secondary">Cancel</Button></Link>
-            <Button type="submit" loading={save.isPending}>{isEdit ? 'Save changes' : 'Create department'}</Button>
+            <Link to="/settings/departments"><Button type="button" variant="secondary">Annuler</Button></Link>
+            <Button type="submit" loading={save.isPending}>{isEdit ? 'Enregistrer' : 'Créer le département'}</Button>
           </div>
         </form>
       </Card>

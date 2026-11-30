@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Briefcase, Building2, ChevronRight, Globe, MapPin, Search } from 'lucide-react'
+import { Briefcase, Building2, ChevronRight, Globe, Layers, MapPin, Search } from 'lucide-react'
 import { fetchCareersPage, type PublicOpeningSummary } from '@/lib/careers'
 import { formatDate } from '@/lib/utils'
 import { Badge, Card, EmptyState, Input, Select, Spinner } from '@/components/ui'
@@ -13,17 +13,17 @@ export function CareersShell({ companyName, slug, website, children }: { company
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
           <Link to={slug ? `/careers/${slug}` : '#'} className="flex items-center gap-2 font-semibold text-slate-900">
             <span className="flex size-8 items-center justify-center rounded-lg bg-brand-600 text-sm text-white">{companyName?.[0] ?? '·'}</span>
-            {companyName ?? 'Careers'}
+            {companyName ?? 'Carrières'}
           </Link>
           {website && (
             <a href={website} target="_blank" rel="noopener noreferrer" className="text-sm text-slate-500 hover:text-slate-900">
-              Website ↗
+              Site web ↗
             </a>
           )}
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">{children}</main>
-      <footer className="pb-10 text-center text-xs text-slate-400">Powered by Profiler</footer>
+      <footer className="pb-10 text-center text-xs text-slate-400">Propulsé par Profiler</footer>
     </div>
   )
 }
@@ -32,9 +32,10 @@ export function OpeningMeta({ o }: { o: PublicOpeningSummary }) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
       {o.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{o.location.city}, {o.location.country}</span>}
-      {o.remote && <span className="inline-flex items-center gap-1"><Globe className="size-3.5" />Remote possible</span>}
+      {o.remote && <span className="inline-flex items-center gap-1"><Globe className="size-3.5" />Télétravail possible</span>}
       {o.department && <span className="inline-flex items-center gap-1"><Building2 className="size-3.5" />{o.department}</span>}
       <span className="inline-flex items-center gap-1"><Briefcase className="size-3.5" />{o.type}</span>
+      {o.domain && <span className="inline-flex items-center gap-1"><Layers className="size-3.5" />{o.subdomain || o.domain}</span>}
     </p>
   )
 }
@@ -66,7 +67,7 @@ export function CareersPage() {
     return (
       <CareersShell>
         <Card>
-          <EmptyState icon={<Briefcase className="size-5" />} title="Careers page not found" description="Check the link you were given, or contact the company directly." />
+          <EmptyState icon={<Briefcase className="size-5" />} title="Page carrières introuvable" description="Vérifiez le lien reçu ou contactez directement l'entreprise." />
         </Card>
       </CareersShell>
     )
@@ -75,11 +76,11 @@ export function CareersPage() {
   return (
     <CareersShell companyName={data.company.name} slug={slug} website={data.company.website}>
       <div className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Join {data.company.name}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Rejoignez {data.company.name}</h1>
         <p className="mt-2 text-slate-600">
           {data.openings.length
-            ? `${data.openings.length} open position${data.openings.length > 1 ? 's' : ''}. Find the one that fits you and apply in a few minutes.`
-            : 'There are no open positions right now. Please check back soon.'}
+            ? `${data.openings.length} poste${data.openings.length > 1 ? 's' : ''} ouvert${data.openings.length > 1 ? 's' : ''}. Trouvez celui qui vous correspond et postulez en quelques minutes.`
+            : "Aucun poste n'est ouvert pour le moment. Revenez bientôt."}
         </p>
       </div>
 
@@ -87,11 +88,11 @@ export function CareersPage() {
         <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_12rem]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search positions" className="pl-9" aria-label="Search positions" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un poste" className="pl-9" aria-label="Rechercher un poste" />
           </div>
           {cities.length > 1 && (
-            <Select value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
-              <option value="">All locations</option>
+            <Select value={city} onChange={(e) => setCity(e.target.value)} aria-label="Ville">
+              <option value="">Toutes les villes</option>
               {cities.map((c) => <option key={c}>{c}</option>)}
             </Select>
           )}
@@ -112,14 +113,14 @@ export function CareersPage() {
                       </div>
                       <div className="mt-1.5"><OpeningMeta o={o} /></div>
                     </div>
-                    <span className="hidden text-xs text-slate-400 sm:block">Posted {formatDate(o.created_at)}</span>
+                    <span className="hidden text-xs text-slate-400 sm:block">Publiée le {formatDate(o.created_at)}</span>
                     <ChevronRight className="size-5 text-slate-300 group-hover:text-brand-600" />
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState icon={<Search className="size-5" />} title="No matching positions" description="Try another search or location." />
+            <EmptyState icon={<Search className="size-5" />} title="Aucun poste ne correspond" description="Essayez une autre recherche ou une autre ville." />
           )}
         </Card>
       )}

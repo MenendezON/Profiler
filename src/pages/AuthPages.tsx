@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { Alert, Button, Field, Input } from '@/components/ui'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
+import { authError } from '@/lib/authErrors'
 
 function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle: string; children: ReactNode; footer: ReactNode }) {
   return (
@@ -12,12 +13,12 @@ function AuthShell({ title, subtitle, children, footer }: { title: string; subti
           <span className="flex size-8 items-center justify-center rounded-lg bg-white/15">P</span> Profiler
         </div>
         <div>
-          <h2 className="text-3xl font-semibold leading-tight">Hire the right people, faster.</h2>
+          <h2 className="text-3xl font-semibold leading-tight">Recrutez les bonnes personnes, plus vite.</h2>
           <p className="mt-3 max-w-md text-brand-100">
-            Publish openings, track every applicant through your pipeline, and keep your whole recruiting team in one place.
+            Publiez vos offres, suivez chaque candidat à chaque étape et réunissez toute votre équipe de recrutement au même endroit.
           </p>
         </div>
-        <p className="text-sm text-brand-100">Applicant tracking for teams in West Africa and beyond.</p>
+        <p className="text-sm text-brand-100">Le suivi des candidatures pour les équipes d'Afrique de l'Ouest et d'ailleurs.</p>
       </div>
       <div className="flex flex-1 items-center justify-center p-6">
         <div className="w-full max-w-sm">
@@ -51,25 +52,25 @@ export function LoginPage() {
       password: String(form.get('password')),
     })
     setLoading(false)
-    if (error) setError(error.message)
+    if (error) setError(authError(error.message))
     else navigate(from, { replace: true })
   }
 
   return (
     <AuthShell
-      title="Sign in"
-      subtitle="Welcome back to Profiler."
-      footer={<>New to Profiler? <Link to="/signup" className="font-medium text-brand-600 hover:underline">Create an account</Link></>}
+      title="Connexion"
+      subtitle="Bon retour sur Profiler."
+      footer={<>Nouveau sur Profiler ? <Link to="/signup" className="font-medium text-brand-600 hover:underline">Créer un compte</Link></>}
     >
       <form onSubmit={onSubmit} className="space-y-4">
         {error && <Alert>{error}</Alert>}
-        <Field label="Email" htmlFor="email">
+        <Field label="E-mail" htmlFor="email">
           <Input id="email" name="email" type="email" autoComplete="email" required />
         </Field>
-        <Field label="Password" htmlFor="password">
+        <Field label="Mot de passe" htmlFor="password">
           <Input id="password" name="password" type="password" autoComplete="current-password" required />
         </Field>
-        <Button type="submit" loading={loading} className="w-full">Sign in</Button>
+        <Button type="submit" loading={loading} className="w-full">Se connecter</Button>
       </form>
     </AuthShell>
   )
@@ -102,44 +103,44 @@ export function SignupPage() {
       },
     })
     setLoading(false)
-    if (error) setError(error.message)
+    if (error) setError(authError(error.message))
     else if (!data.session) setSentTo(email) // email confirmation is on
   }
 
   if (sentTo) {
     return (
-      <AuthShell title="Check your inbox" subtitle={`We sent a confirmation link to ${sentTo}.`} footer={<Link to="/login" className="font-medium text-brand-600 hover:underline">Back to sign in</Link>}>
-        <p className="text-sm text-slate-600">Open the link to activate your account, then sign in.</p>
+      <AuthShell title="Consultez votre boîte mail" subtitle={`Nous avons envoyé un lien de confirmation à ${sentTo}.`} footer={<Link to="/login" className="font-medium text-brand-600 hover:underline">Retour à la connexion</Link>}>
+        <p className="text-sm text-slate-600">Ouvrez le lien pour activer votre compte, puis connectez-vous.</p>
       </AuthShell>
     )
   }
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="Set up Profiler for your organization."
-      footer={<>Already have an account? <Link to="/login" className="font-medium text-brand-600 hover:underline">Sign in</Link></>}
+      title="Créer votre compte"
+      subtitle="Configurez Profiler pour votre organisation."
+      footer={<>Vous avez déjà un compte ? <Link to="/login" className="font-medium text-brand-600 hover:underline">Se connecter</Link></>}
     >
       <form onSubmit={onSubmit} className="space-y-4">
         {error && <Alert>{error}</Alert>}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="First name" htmlFor="first_name">
+          <Field label="Prénom" htmlFor="first_name">
             <Input id="first_name" name="first_name" autoComplete="given-name" required />
           </Field>
-          <Field label="Last name" htmlFor="last_name">
+          <Field label="Nom" htmlFor="last_name">
             <Input id="last_name" name="last_name" autoComplete="family-name" required />
           </Field>
         </div>
-        <Field label="Organization" htmlFor="company_name">
+        <Field label="Organisation" htmlFor="company_name">
           <Input id="company_name" name="company_name" autoComplete="organization" required />
         </Field>
-        <Field label="Work email" htmlFor="email">
+        <Field label="E-mail professionnel" htmlFor="email">
           <Input id="email" name="email" type="email" autoComplete="email" required />
         </Field>
-        <Field label="Password" htmlFor="password" hint="At least 8 characters.">
+        <Field label="Mot de passe" htmlFor="password" hint="8 caractères minimum.">
           <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
         </Field>
-        <Button type="submit" loading={loading} className="w-full">Create account</Button>
+        <Button type="submit" loading={loading} className="w-full">Créer le compte</Button>
       </form>
     </AuthShell>
   )

@@ -7,6 +7,7 @@ import { signOut, useAuth } from '@/lib/auth'
 import type { Enums } from '@/lib/database.types'
 import { Alert, Button, Card, Field, Input, Spinner } from '@/components/ui'
 import { ROLE_INFO } from './settings/UsersPage'
+import { authError } from '@/lib/authErrors'
 
 interface InvitationInfo {
   email: string
@@ -16,9 +17,9 @@ interface InvitationInfo {
 }
 
 const STATE_TEXT: Record<Exclude<InvitationInfo['state'], 'pending'>, string> = {
-  accepted: 'This invitation has already been used. Sign in with the account you created.',
-  revoked: 'This invitation was cancelled. Ask your administrator for a new one.',
-  expired: 'This invitation has expired. Ask your administrator for a new one.',
+  accepted: 'Cette invitation a déjà été utilisée. Connectez-vous avec le compte créé.',
+  revoked: 'Cette invitation a été annulée. Demandez-en une nouvelle à votre administrateur.',
+  expired: 'Cette invitation a expiré. Demandez-en une nouvelle à votre administrateur.',
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -68,7 +69,7 @@ export function AcceptInvitePage() {
     setLoading(false)
     if (error) {
       // the database trigger rejects invalid invitations; Supabase surfaces that as a generic message
-      setError(error.message.includes('Database error') ? 'This invitation could not be used. It may have expired or already been accepted.' : error.message)
+      setError(error.message.includes('Database error') ? "Cette invitation n'a pas pu être utilisée. Elle a peut-être expiré ou déjà été acceptée." : authError(error.message))
       return
     }
     if (res.session) navigate('/dashboard', { replace: true })
@@ -82,8 +83,8 @@ export function AcceptInvitePage() {
       <Shell>
         <div className="text-center">
           <ShieldAlert className="mx-auto size-10 text-slate-400" />
-          <h1 className="mt-3 text-lg font-semibold">Invitation not found</h1>
-          <p className="mt-1 text-sm text-slate-500">Check that you copied the whole link.</p>
+          <h1 className="mt-3 text-lg font-semibold">Invitation introuvable</h1>
+          <p className="mt-1 text-sm text-slate-500">Vérifiez que vous avez copié le lien en entier.</p>
         </div>
       </Shell>
     )
@@ -94,9 +95,9 @@ export function AcceptInvitePage() {
       <Shell>
         <div className="text-center">
           <ShieldAlert className="mx-auto size-10 text-slate-400" />
-          <h1 className="mt-3 text-lg font-semibold">Invitation to {data.company_name}</h1>
+          <h1 className="mt-3 text-lg font-semibold">Invitation — {data.company_name}</h1>
           <p className="mt-1 text-sm text-slate-500">{STATE_TEXT[data.state]}</p>
-          <Link to="/login" className="mt-5 inline-block"><Button variant="secondary">Go to sign in</Button></Link>
+          <Link to="/login" className="mt-5 inline-block"><Button variant="secondary">Aller à la connexion</Button></Link>
         </div>
       </Shell>
     )
@@ -105,11 +106,11 @@ export function AcceptInvitePage() {
   if (session) {
     return (
       <Shell>
-        <h1 className="text-lg font-semibold">Invitation to {data.company_name}</h1>
+        <h1 className="text-lg font-semibold">Invitation — {data.company_name}</h1>
         <p className="mt-2 text-sm text-slate-600">
-          You are signed in as <strong>{session.user.email}</strong>. This invitation is for <strong>{data.email}</strong> — sign out first to accept it.
+          Vous êtes connecté en tant que <strong>{session.user.email}</strong>. Cette invitation est destinée à <strong>{data.email}</strong> — déconnectez-vous d'abord pour l'accepter.
         </p>
-        <Button className="mt-5 w-full" variant="secondary" onClick={signOut}>Sign out</Button>
+        <Button className="mt-5 w-full" variant="secondary" onClick={signOut}>Se déconnecter</Button>
       </Shell>
     )
   }
@@ -119,8 +120,8 @@ export function AcceptInvitePage() {
       <Shell>
         <div className="text-center">
           <MailCheck className="mx-auto size-10 text-emerald-500" />
-          <h1 className="mt-3 text-lg font-semibold">Confirm your email</h1>
-          <p className="mt-1 text-sm text-slate-500">We sent a confirmation link to {data.email}. Open it, then sign in.</p>
+          <h1 className="mt-3 text-lg font-semibold">Confirmez votre e-mail</h1>
+          <p className="mt-1 text-sm text-slate-500">Nous avons envoyé un lien de confirmation à {data.email}. Ouvrez-le, puis connectez-vous.</p>
         </div>
       </Shell>
     )
@@ -128,22 +129,22 @@ export function AcceptInvitePage() {
 
   return (
     <Shell>
-      <h1 className="text-xl font-semibold">Join {data.company_name}</h1>
+      <h1 className="text-xl font-semibold">Rejoindre {data.company_name}</h1>
       <p className="mt-1 text-sm text-slate-500">
-        You've been invited as <strong>{ROLE_INFO[data.role].label}</strong> — {ROLE_INFO[data.role].hint.toLowerCase()}.
+        Vous êtes invité en tant que <strong>{ROLE_INFO[data.role].label.toLowerCase()}</strong> — {ROLE_INFO[data.role].hint.toLowerCase()}.
       </p>
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         {error && <Alert>{error}</Alert>}
-        <Field label="Email" htmlFor="email"><Input id="email" value={data.email} readOnly disabled /></Field>
+        <Field label="E-mail" htmlFor="email"><Input id="email" value={data.email} readOnly disabled /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="First name" htmlFor="first_name"><Input id="first_name" name="first_name" autoComplete="given-name" required /></Field>
-          <Field label="Last name" htmlFor="last_name"><Input id="last_name" name="last_name" autoComplete="family-name" required /></Field>
+          <Field label="Prénom" htmlFor="first_name"><Input id="first_name" name="first_name" autoComplete="given-name" required /></Field>
+          <Field label="Nom" htmlFor="last_name"><Input id="last_name" name="last_name" autoComplete="family-name" required /></Field>
         </div>
-        <Field label="Choose a password" htmlFor="password" hint="At least 8 characters.">
+        <Field label="Choisissez un mot de passe" htmlFor="password" hint="8 caractères minimum.">
           <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
         </Field>
-        <Button type="submit" className="w-full" loading={loading}>Create my account</Button>
-        <p className="text-center text-xs text-slate-500">Already have an account? <Link to="/login" className="font-medium text-brand-600 hover:underline">Sign in</Link></p>
+        <Button type="submit" className="w-full" loading={loading}>Créer mon compte</Button>
+        <p className="text-center text-xs text-slate-500">Vous avez déjà un compte ? <Link to="/login" className="font-medium text-brand-600 hover:underline">Se connecter</Link></p>
       </form>
     </Shell>
   )

@@ -46,15 +46,15 @@ export function ScreeningTemplatesListPage() {
   }
 
   const addButton = (
-    <Button onClick={() => setCreating(true)}><Plus className="size-4" />New template</Button>
+    <Button onClick={() => setCreating(true)}><Plus className="size-4" />Nouveau questionnaire</Button>
   )
 
   return (
     <>
-      <BackTo to="/settings" label="Settings" />
+      <BackTo to="/settings" label="Paramètres" />
       <PageHeader
-        title="Screening questions"
-        description="Application form templates. Attach one to a job opening to ask candidates extra questions."
+        title="Questionnaires"
+        description="Modèles de questions pour vos candidatures. Associez-en un à une offre pour poser des questions supplémentaires aux candidats."
         actions={<Can edit>{addButton}</Can>}
       />
       {(error || remove.error) && <Alert>{(error ?? remove.error)!.message}</Alert>}
@@ -64,9 +64,9 @@ export function ScreeningTemplatesListPage() {
         ) : !data?.length ? (
           <EmptyState
             icon={<ClipboardList className="size-5" />}
-            title="No templates yet"
-            description="Create a template like “IT roles” or “Field staff” and add the questions candidates should answer."
-            action={<Can edit><Button size="sm" onClick={() => setCreating(true)}><Plus className="size-4" />New template</Button></Can>}
+            title="Aucun questionnaire pour le moment"
+            description="Créez un questionnaire comme « Postes informatiques » ou « Personnel d'atelier » et ajoutez les questions à poser aux candidats."
+            action={<Can edit><Button size="sm" onClick={() => setCreating(true)}><Plus className="size-4" />Nouveau questionnaire</Button></Can>}
           />
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -77,20 +77,20 @@ export function ScreeningTemplatesListPage() {
                   <Link to={t.id} className="min-w-0 flex-1">
                     <p className="font-medium text-slate-900">{t.name}</p>
                     <p className="text-xs text-slate-500">
-                      {t.questions[0]?.count ?? 0} question(s) · used by {used} opening(s) · updated {formatDate(t.updated_at)}
+                      {t.questions[0]?.count ?? 0} question(s) · utilisé par {used} offre(s) · modifié le {formatDate(t.updated_at)}
                     </p>
                   </Link>
-                  <Link to={t.id} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Edit">
+                  <Link to={t.id} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Modifier">
                     <Pencil className="size-4" />
                   </Link>
                   <button
-                    title="Delete"
+                    title="Supprimer"
                     className="rounded-md p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
                     onClick={() =>
                       confirm(
                         used
-                          ? `“${t.name}” is used by ${used} opening(s). Delete it anyway? Those openings will no longer have screening questions.`
-                          : `Delete “${t.name}” and its questions?`,
+                          ? `« ${t.name} » est utilisé par ${used} offre(s). Le supprimer quand même ? Ces offres n'auront plus de questionnaire.`
+                          : `Supprimer « ${t.name} » et ses questions ?`,
                       ) && remove.mutate(t.id)
                     }
                   >
@@ -106,18 +106,18 @@ export function ScreeningTemplatesListPage() {
       <Dialog
         open={creating}
         onClose={() => setCreating(false)}
-        title="New template"
+        title="Nouveau questionnaire"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setCreating(false)}>Cancel</Button>
-            <Button type="submit" form="new-template" loading={create.isPending}>Create</Button>
+            <Button variant="secondary" onClick={() => setCreating(false)}>Annuler</Button>
+            <Button type="submit" form="new-template" loading={create.isPending}>Créer</Button>
           </>
         }
       >
         <form id="new-template" onSubmit={onCreate} className="space-y-3">
           {create.error && <Alert>{create.error.message}</Alert>}
-          <Field label="Template name" htmlFor="tpl-name">
-            <Input id="tpl-name" name="name" placeholder="e.g. IT roles" autoFocus required />
+          <Field label="Nom du questionnaire" htmlFor="tpl-name">
+            <Input id="tpl-name" name="name" placeholder="ex. Postes informatiques" autoFocus required />
           </Field>
         </form>
       </Dialog>
@@ -182,25 +182,25 @@ export function ScreeningTemplateDetailPage() {
   })
 
   if (isLoading) return <Spinner />
-  if (error || !data) return <Alert>{error?.message ?? 'Template not found'}</Alert>
+  if (error || !data) return <Alert>{error?.message ?? 'Questionnaire introuvable'}</Alert>
 
   const mutationError = rename.error ?? removeTemplate.error ?? removeQuestion.error ?? move.error
 
   return (
     <>
-      <BackTo to="/settings/screening-templates" label="Screening questions" />
+      <BackTo to="/settings/screening-templates" label="Questionnaires" />
       <PageHeader
         title={data.name}
-        description={`${questions.length} custom question(s) added to the standard application form.`}
+        description={`${questions.length} question(s) ajoutée(s) au formulaire de candidature standard.`}
         actions={
           <Can edit>
-            <Button variant="secondary" onClick={() => setRenaming(true)}><Pencil className="size-4" />Rename</Button>
+            <Button variant="secondary" onClick={() => setRenaming(true)}><Pencil className="size-4" />Renommer</Button>
             <Button
               variant="ghost"
               className="text-red-600 hover:bg-red-50"
-              onClick={() => confirm(`Delete “${data.name}” and its questions?`) && removeTemplate.mutate()}
+              onClick={() => confirm(`Supprimer « ${data.name} » et ses questions ?`) && removeTemplate.mutate()}
             >
-              <Trash2 className="size-4" />Delete
+              <Trash2 className="size-4" />Supprimer
             </Button>
           </Can>
         }
@@ -211,13 +211,13 @@ export function ScreeningTemplateDetailPage() {
         <Card className="lg:col-span-3">
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
             <h2 className="text-sm font-semibold">Questions</h2>
-            <Can edit><Button size="sm" onClick={() => setEditing('new')}><Plus className="size-4" />Add question</Button></Can>
+            <Can edit><Button size="sm" onClick={() => setEditing('new')}><Plus className="size-4" />Ajouter une question</Button></Can>
           </div>
           {!questions.length ? (
             <EmptyState
               icon={<ClipboardList className="size-5" />}
-              title="No questions yet"
-              description="Candidates will only fill in the standard fields until you add questions."
+              title="Aucune question pour le moment"
+              description="Les candidats ne remplissent que les champs standard tant que vous n'ajoutez pas de questions."
             />
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -228,7 +228,7 @@ export function ScreeningTemplateDetailPage() {
                       className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
                       disabled={i === 0 || move.isPending}
                       onClick={() => move.mutate({ index: i, dir: -1 })}
-                      aria-label="Move up"
+                      aria-label="Monter"
                     >
                       <ArrowUp className="size-3.5" />
                     </button>
@@ -236,7 +236,7 @@ export function ScreeningTemplateDetailPage() {
                       className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
                       disabled={i === questions.length - 1 || move.isPending}
                       onClick={() => move.mutate({ index: i, dir: 1 })}
-                      aria-label="Move down"
+                      aria-label="Descendre"
                     >
                       <ArrowDown className="size-3.5" />
                     </button>
@@ -249,17 +249,17 @@ export function ScreeningTemplateDetailPage() {
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <Badge tone="violet">{questionTypeLabel(q.type)}</Badge>
                       {q.options.map((o) => <Badge key={o}>{o}</Badge>)}
-                      {q.ideal_answer != null && <Badge tone="green">Scored · ideal: {idealLabel(q)}</Badge>}
-                      {q.knockout && <Badge tone="red">Knockout</Badge>}
+                      {q.ideal_answer != null && <Badge tone="green">Notée · attendue : {idealLabel(q)}</Badge>}
+                      {q.knockout && <Badge tone="red">Éliminatoire</Badge>}
                     </div>
                   </div>
-                  {canEdit && <><button onClick={() => setEditing(q)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Edit">
+                  {canEdit && <><button onClick={() => setEditing(q)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Modifier">
                     <Pencil className="size-4" />
                   </button>
                   <button
-                    onClick={() => confirm('Delete this question?') && removeQuestion.mutate(q.id)}
+                    onClick={() => confirm('Supprimer cette question ?') && removeQuestion.mutate(q.id)}
                     className="rounded-md p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
-                    title="Delete"
+                    title="Supprimer"
                   >
                     <Trash2 className="size-4" />
                   </button></>}
@@ -287,11 +287,11 @@ export function ScreeningTemplateDetailPage() {
       <Dialog
         open={renaming}
         onClose={() => setRenaming(false)}
-        title="Rename template"
+        title="Renommer le questionnaire"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setRenaming(false)}>Cancel</Button>
-            <Button type="submit" form="rename-template" loading={rename.isPending}>Save</Button>
+            <Button variant="secondary" onClick={() => setRenaming(false)}>Annuler</Button>
+            <Button type="submit" form="rename-template" loading={rename.isPending}>Enregistrer</Button>
           </>
         }
       >
@@ -299,7 +299,7 @@ export function ScreeningTemplateDetailPage() {
           id="rename-template"
           onSubmit={(e) => { e.preventDefault(); rename.mutate(String(new FormData(e.currentTarget).get('name')).trim()) }}
         >
-          <Field label="Template name" htmlFor="rename">
+          <Field label="Nom du questionnaire" htmlFor="rename">
             <Input id="rename" name="name" defaultValue={data.name} autoFocus required />
           </Field>
         </form>
@@ -313,7 +313,7 @@ const SCORABLE = ['yes_no', 'dropdown', 'multiple_choice', 'number']
 /** Human summary of a question's ideal answer, for the list. */
 function idealLabel(q: Question) {
   const v = q.ideal_answer
-  if (typeof v === 'boolean') return v ? 'Yes' : 'No'
+  if (typeof v === 'boolean') return v ? 'Oui' : 'Non'
   if (typeof v === 'number') return `≥ ${v}`
   if (Array.isArray(v)) return v.join(' / ')
   return ''
@@ -365,57 +365,57 @@ function QuestionDialog({ templateId, question, nextPosition, onClose, onSaved }
       open
       onClose={onClose}
       size="lg"
-      title={question ? 'Edit question' : 'Add question'}
+      title={question ? 'Modifier la question' : 'Ajouter une question'}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="question-form" loading={save.isPending}>{question ? 'Save' : 'Add question'}</Button>
+          <Button variant="secondary" onClick={onClose}>Annuler</Button>
+          <Button type="submit" form="question-form" loading={save.isPending}>{question ? 'Enregistrer' : 'Ajouter la question'}</Button>
         </>
       }
     >
       <form id="question-form" onSubmit={onSubmit} className="space-y-4">
         {save.error && <Alert>{save.error.message}</Alert>}
         <Field label="Question" htmlFor="q-title">
-          <Input id="q-title" name="title" defaultValue={question?.title} placeholder="How many languages do you speak?" autoFocus required />
+          <Input id="q-title" name="title" defaultValue={question?.title} placeholder="Combien de langues parlez-vous ?" autoFocus required />
         </Field>
-        <Field label="Answer type" htmlFor="q-type">
+        <Field label="Type de réponse" htmlFor="q-type">
           <Select id="q-type" value={type} onChange={(e) => setType(e.target.value as QuestionType)}>
             {QUESTION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </Select>
         </Field>
         {withOptions && (
-          <Field label="Predefined answers" htmlFor="q-options" hint="One answer per line.">
+          <Field label="Réponses proposées" htmlFor="q-options" hint="Une réponse par ligne.">
             <Textarea
               id="q-options"
               rows={4}
               value={optionsText}
               onChange={(e) => setOptionsText(e.target.value)}
-              placeholder={'Wolof\nFrench\nEnglish'}
+              placeholder={'Wolof\nFrançais\nAnglais'}
               required
             />
           </Field>
         )}
-        <Checkbox name="required" defaultChecked={question?.required ?? true} label="Candidates must answer this question" />
+        <Checkbox name="required" defaultChecked={question?.required ?? true} label="Réponse obligatoire" />
 
         {SCORABLE.includes(type) && (
           <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
             <div>
-              <p className="text-sm font-medium text-slate-800">Scoring</p>
-              <p className="text-xs text-slate-500">Set the answer you are looking for and this question counts in the candidate's match score.</p>
+              <p className="text-sm font-medium text-slate-800">Notation</p>
+              <p className="text-xs text-slate-500">Indiquez la réponse attendue : la question comptera dans la note du candidat.</p>
             </div>
             {type === 'yes_no' && (
-              <Field label="Ideal answer" htmlFor="q-ideal">
+              <Field label="Réponse attendue" htmlFor="q-ideal">
                 <Select id="q-ideal" value={idealBool} onChange={(e) => setIdealBool(e.target.value as '' | 'yes' | 'no')}>
-                  <option value="">Not scored</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
+                  <option value="">Non notée</option>
+                  <option value="yes">Oui</option>
+                  <option value="no">Non</option>
                 </Select>
               </Field>
             )}
             {(type === 'dropdown' || type === 'multiple_choice') && (
               <fieldset>
                 <legend className="mb-1.5 text-sm font-medium text-slate-700">
-                  {type === 'dropdown' ? 'Accepted answers' : 'Answers you want ticked'}
+                  {type === 'dropdown' ? 'Réponses acceptées' : 'Réponses à cocher attendues'}
                 </legend>
                 {options.length ? (
                   <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -424,19 +424,19 @@ function QuestionDialog({ templateId, question, nextPosition, onClose, onSaved }
                         onChange={(e) => setIdealList(e.target.checked ? [...idealList, o] : idealList.filter((x) => x !== o))} />
                     ))}
                   </div>
-                ) : <p className="text-xs text-slate-500">Add predefined answers first.</p>}
+                ) : <p className="text-xs text-slate-500">Ajoutez d'abord les réponses proposées.</p>}
                 <p className="mt-1.5 text-xs text-slate-500">
-                  {type === 'dropdown' ? 'Full marks if the candidate picks one of these.' : 'Marks in proportion to how many of these are ticked.'} Leave all unticked to not score it.
+                  {type === 'dropdown' ? 'Tous les points si le candidat choisit l\'une de ces réponses.' : 'Points en proportion des réponses attendues cochées.'} Ne cochez rien pour ne pas noter la question.
                 </p>
               </fieldset>
             )}
             {type === 'number' && (
-              <Field label="Minimum value" htmlFor="q-ideal-num" hint="Full marks at or above this value, partial below. Leave empty to not score it.">
-                <Input id="q-ideal-num" type="number" step="any" value={idealNumber} onChange={(e) => setIdealNumber(e.target.value)} placeholder="Not scored" />
+              <Field label="Valeur minimale" htmlFor="q-ideal-num" hint="Tous les points à partir de cette valeur, une partie en dessous. Laissez vide pour ne pas noter.">
+                <Input id="q-ideal-num" type="number" step="any" value={idealNumber} onChange={(e) => setIdealNumber(e.target.value)} placeholder="Non notée" />
               </Field>
             )}
             <Checkbox
-              label="Knockout — flag candidates whose answer does not match"
+              label="Éliminatoire — signaler les candidats dont la réponse ne correspond pas"
               checked={ideal != null && knockout}
               disabled={ideal == null}
               onChange={(e) => setKnockout(e.target.checked)}
@@ -450,13 +450,13 @@ function QuestionDialog({ templateId, question, nextPosition, onClose, onSaved }
 
 // ============================================================ preview
 
-const STANDARD_FIELDS = ['Full name', 'Email', 'Mobile', 'Current city', 'Experience (years)', 'Resume']
+const STANDARD_FIELDS = ['Nom complet', 'E-mail', 'Téléphone', 'Ville', 'Expérience (années)', 'Compétences', 'CV']
 
 function FormPreview({ questions }: { questions: Question[] }) {
   return (
     <Card className="p-5">
-      <h2 className="text-sm font-semibold">Application form preview</h2>
-      <p className="mt-1 text-xs text-slate-500">What candidates will see when they apply.</p>
+      <h2 className="text-sm font-semibold">Aperçu du formulaire</h2>
+      <p className="mt-1 text-xs text-slate-500">Ce que verront les candidats en postulant.</p>
       <div className="mt-4 space-y-3 opacity-90">
         {STANDARD_FIELDS.map((f) => (
           <div key={f}>
@@ -472,7 +472,7 @@ function FormPreview({ questions }: { questions: Question[] }) {
             <PreviewControl q={q} />
           </div>
         ))}
-        <Button size="sm" className="mt-2 w-full" disabled>Apply</Button>
+        <Button size="sm" className="mt-2 w-full" disabled>Postuler</Button>
       </div>
     </Card>
   )
@@ -483,13 +483,13 @@ function PreviewControl({ q }: { q: Question }) {
     case 'long_text':
       return <div className="h-16 rounded-md border border-slate-200 bg-slate-50" />
     case 'yes_no':
-      return <div className="flex gap-4 text-xs text-slate-600"><span>○ Yes</span><span>○ No</span></div>
+      return <div className="flex gap-4 text-xs text-slate-600"><span>○ Oui</span><span>○ Non</span></div>
     case 'dropdown':
-      return <div className="flex h-8 items-center rounded-md border border-slate-200 bg-slate-50 px-2 text-xs text-slate-400">— Select ({q.options.length} options) —</div>
+      return <div className="flex h-8 items-center rounded-md border border-slate-200 bg-slate-50 px-2 text-xs text-slate-400">— Choisir ({q.options.length} réponses) —</div>
     case 'multiple_choice':
       return <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">{q.options.map((o) => <span key={o}>☐ {o}</span>)}</div>
     case 'file':
-      return <div className="flex h-8 items-center rounded-md border border-dashed border-slate-300 px-2 text-xs text-slate-400">Choose file…</div>
+      return <div className="flex h-8 items-center rounded-md border border-dashed border-slate-300 px-2 text-xs text-slate-400">Choisir un fichier…</div>
     default:
       return <div className="h-8 rounded-md border border-slate-200 bg-slate-50" />
   }

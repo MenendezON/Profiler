@@ -17,6 +17,7 @@ import { jobUrl } from '@/lib/careers'
 import { OPENINGS_KEY } from './OpeningsListPage'
 import { ScoreBadge } from '@/components/Score'
 import { SCORE_BANDS } from '@/lib/scoring'
+import { domainLabel } from '@/lib/domains'
 
 // Talent pool is company-wide (card on the right), so the opening's pipeline shows the six hiring stages.
 const PIPELINE_STAGES: Stage[] = ['new', 'shortlisted', 'interviewed', 'offered', 'hired', 'rejected']
@@ -89,7 +90,7 @@ export function OpeningDetailPage() {
   })
 
   if (isLoading) return <Spinner />
-  if (error || !o) return <Alert>{error?.message ?? 'Opening not found'}</Alert>
+  if (error || !o) return <Alert>{error?.message ?? 'Offre introuvable'}</Alert>
 
   const counts = Object.fromEntries((pipeline.data ?? []).map((r) => [r.stage, r.total ?? 0])) as Partial<Record<Enums<'applicant_stage'>, number>>
   const totalApplicants = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0)
@@ -113,29 +114,29 @@ export function OpeningDetailPage() {
 
   return (
     <>
-      <BackTo to="/openings" label="Job openings" />
+      <BackTo to="/openings" label="Offres d'emploi" />
       <PageHeader
         title={o.title}
-        description={`${o.code} · created ${formatDate(o.created_at)}${o.author ? ` by ${o.author.first_name} ${o.author.last_name}` : ''}`}
+        description={`${o.code} · créée le ${formatDate(o.created_at)}${o.author ? ` par ${o.author.first_name} ${o.author.last_name}` : ''}`}
         actions={
           <Can edit>
-            <Link to={`/applications/new?opening=${o.id}`}><Button><UserPlus className="size-4" />Add candidate</Button></Link>
-            <Link to="/openings/new"><Button variant="secondary"><Plus className="size-4" />New opening</Button></Link>
-            <Link to="edit"><Button variant="secondary"><Pencil className="size-4" />Edit</Button></Link>
+            <Link to={`/applications/new?opening=${o.id}`}><Button><UserPlus className="size-4" />Ajouter un candidat</Button></Link>
+            <Link to="/openings/new"><Button variant="secondary"><Plus className="size-4" />Nouvelle offre</Button></Link>
+            <Link to="edit"><Button variant="secondary"><Pencil className="size-4" />Modifier</Button></Link>
             <Button
               variant="ghost"
-              title="Delete opening"
+              title="Supprimer l'offre"
               className="text-red-600 hover:bg-red-50"
               loading={remove.isPending}
               onClick={() =>
                 confirm(
                   totalApplicants
-                    ? `Delete “${o.title}”? Its ${totalApplicants} application(s) will be removed from this opening (candidates stay in your database).`
-                    : `Delete “${o.title}”?`,
+                    ? `Supprimer « ${o.title} » ? Ses ${totalApplicants} candidature(s) seront retirées de cette offre (les candidats restent dans votre base).`
+                    : `Supprimer « ${o.title} » ?`,
                 ) && remove.mutate()
               }
             >
-              <Trash2 className="size-4" /><span className="sr-only">Delete</span>
+              <Trash2 className="size-4" /><span className="sr-only">Supprimer</span>
             </Button>
           </Can>
         }
@@ -146,9 +147,9 @@ export function OpeningDetailPage() {
         <div className="space-y-6 lg:col-span-2">
           <Card className="p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">Pipeline</h2>
+              <h2 className="text-sm font-semibold">Suivi des candidatures</h2>
               <Link to={`/applications?opening=${o.id}&stage=all`} className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
-                Open in Applications <ExternalLink className="size-3" />
+                Voir dans Candidatures <ExternalLink className="size-3" />
               </Link>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
@@ -172,21 +173,21 @@ export function OpeningDetailPage() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
               <h2 className="text-sm font-semibold">
-                Candidates{stageFilter !== 'all' && <> · {STAGE_LABELS[stageFilter]}</>}
+                Candidats{stageFilter !== 'all' && <> · {STAGE_LABELS[stageFilter]}</>}
                 <span className="ml-1.5 font-normal text-slate-400">{visible.length}</span>
               </h2>
               <div className="flex items-center gap-2">
-                {stageFilter !== 'all' && <Button size="sm" variant="ghost" onClick={() => setStageFilter('all')}>Show all</Button>}
-                <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium" role="group" aria-label="Sort candidates">
+                {stageFilter !== 'all' && <Button size="sm" variant="ghost" onClick={() => setStageFilter('all')}>Tout afficher</Button>}
+                <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium" role="group" aria-label="Trier les candidats">
                   {(['score', 'recent'] as const).map((k) => (
                     <button key={k} onClick={() => setSort(k)} aria-pressed={sort === k}
                       className={cn('rounded-md px-2.5 py-1', sort === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800')}>
-                      {k === 'score' ? 'Best match' : 'Newest'}
+                      {k === 'score' ? 'Meilleure note' : 'Plus récents'}
                     </button>
                   ))}
                 </div>
                 <Can edit>
-                  <Link to={`/applications/new?opening=${o.id}`}><Button size="sm" variant="secondary"><UserPlus className="size-4" />Add candidate</Button></Link>
+                  <Link to={`/applications/new?opening=${o.id}`}><Button size="sm" variant="secondary"><UserPlus className="size-4" />Ajouter un candidat</Button></Link>
                 </Can>
               </div>
             </div>
@@ -195,12 +196,12 @@ export function OpeningDetailPage() {
             ) : !visible.length ? (
               <EmptyState
                 icon={<Users className="size-5" />}
-                title={stageFilter === 'all' ? 'No candidates yet' : `No candidates at ${STAGE_LABELS[stageFilter]}`}
-                description={stageFilter === 'all' ? 'Add a candidate, pick people from your talent pool, or share the application link.' : 'Choose another stage above.'}
+                title={stageFilter === 'all' ? 'Aucun candidat pour le moment' : `Aucun candidat à l'étape « ${STAGE_LABELS[stageFilter]} »`}
+                description={stageFilter === 'all' ? 'Ajoutez un candidat, choisissez des profils dans votre vivier ou partagez le lien de candidature.' : 'Choisissez une autre étape ci-dessus.'}
                 action={stageFilter === 'all' && canEdit ? (
                   <div className="flex flex-wrap justify-center gap-2">
-                    <Link to={`/applications/new?opening=${o.id}`}><Button size="sm"><UserPlus className="size-4" />Add candidate</Button></Link>
-                    <Button size="sm" variant="secondary" onClick={() => setPicking(true)}><FolderOpen className="size-4" />Add from talent pool</Button>
+                    <Link to={`/applications/new?opening=${o.id}`}><Button size="sm"><UserPlus className="size-4" />Ajouter un candidat</Button></Link>
+                    <Button size="sm" variant="secondary" onClick={() => setPicking(true)}><FolderOpen className="size-4" />Ajouter depuis le vivier</Button>
                   </div>
                 ) : undefined}
               />
@@ -213,11 +214,11 @@ export function OpeningDetailPage() {
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
                           <span className="truncate">{c.full_name}</span>
-                          {c.resume_path && <Paperclip className="size-3 shrink-0 text-slate-400" aria-label="Has CV" />}
+                          {c.resume_path && <Paperclip className="size-3 shrink-0 text-slate-400" aria-label="CV joint" />}
                         </p>
-                        <p className="truncate text-xs text-slate-500">{c.email}{c.city ? ` · ${c.city}` : ''} · {c.source}</p>
+                        <p className="truncate text-xs text-slate-500">{c.email}{c.city ? ` · ${c.city}` : ''}</p>
                       </div>
-                      <ScoreBadge score={c.score} knockout={c.knockout} className="w-20 shrink-0" />
+                      <ScoreBadge score={c.score} knockout={c.knockout} className="w-28 shrink-0" />
                       <span className="hidden sm:block"><Stars value={c.rating ?? 0} /></span>
                       <span className="flex w-24 shrink-0"><Badge tone={STAGE_TONES[c.stage!]}>{STAGE_LABELS[c.stage!]}</Badge></span>
                       <span className="hidden w-24 text-right text-xs text-slate-400 md:block">{formatDate(c.created_at!)}</span>
@@ -233,7 +234,7 @@ export function OpeningDetailPage() {
             {o.description.trim() ? (
               <div className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{o.description}</div>
             ) : (
-              <p className="mt-3 text-sm text-slate-400">No description yet.</p>
+              <p className="mt-3 text-sm text-slate-400">Pas encore de description.</p>
             )}
           </Card>
         </div>
@@ -243,11 +244,11 @@ export function OpeningDetailPage() {
             <div className="flex items-start gap-3">
               <span className="rounded-lg bg-brand-50 p-2 text-brand-600"><Gauge className="size-5" /></span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-semibold">Candidate scoring</h2>
+                <h2 className="text-sm font-semibold">Notation des candidats</h2>
                 {hasCriteria ? (
-                  <p className="mt-0.5 text-xs text-slate-500">Active candidates by match score</p>
+                  <p className="mt-0.5 text-xs text-slate-500">Candidats actifs par note</p>
                 ) : (
-                  <p className="mt-0.5 text-sm text-slate-600">Set the skills, experience and ideal answers you need, and every candidate gets a 0–100 match score.</p>
+                  <p className="mt-0.5 text-sm text-slate-600">Définissez les compétences, l'expérience et les réponses attendues : chaque candidat reçoit une note de 0 à 100.</p>
                 )}
               </div>
             </div>
@@ -257,27 +258,27 @@ export function OpeningDetailPage() {
                   {bandCounts.map((b) => (
                     <div key={b.label} className="rounded-lg bg-slate-50 px-1 py-2">
                       <p className="text-lg font-semibold tabular-nums">{b.count}</p>
-                      <p className="text-[11px] leading-tight text-slate-500">{b.label.replace(' match', '')}<br />{b.min ? `${b.min}+` : `< ${SCORE_BANDS[1].min}`}</p>
+                      <p className="text-[11px] leading-tight text-slate-500">{b.short}<br />{b.min ? `${b.min}+` : `< ${SCORE_BANDS[1].min}`}</p>
                     </div>
                   ))}
                   <div className="rounded-lg bg-slate-50 px-1 py-2">
                     <p className="text-lg font-semibold tabular-nums">{knockouts}</p>
-                    <p className="text-[11px] leading-tight text-slate-500">Knockout<br />&nbsp;</p>
+                    <p className="text-[11px] leading-tight text-slate-500">Éliminés<br />&nbsp;</p>
                   </div>
                 </div>
                 <dl className="mt-4 space-y-2 text-sm">
-                  {!!o.required_skills.length && <Criteria label="Required">{o.required_skills.map((x) => <Badge key={x} tone="blue">{x}</Badge>)}</Criteria>}
-                  {!!o.preferred_skills.length && <Criteria label="Nice to have">{o.preferred_skills.map((x) => <Badge key={x}>{x}</Badge>)}</Criteria>}
-                  {o.min_experience != null && <Criteria label="Experience">{o.min_experience}+ years</Criteria>}
-                  {!!o.preferred_cities.length && <Criteria label="Cities">{o.preferred_cities.join(', ')}</Criteria>}
+                  {!!o.required_skills.length && <Criteria label="Requises">{o.required_skills.map((x) => <Badge key={x} tone="blue">{x}</Badge>)}</Criteria>}
+                  {!!o.preferred_skills.length && <Criteria label="Souhaitées">{o.preferred_skills.map((x) => <Badge key={x}>{x}</Badge>)}</Criteria>}
+                  {o.min_experience != null && <Criteria label="Expérience">{o.min_experience} an{o.min_experience > 1 ? 's' : ''} minimum</Criteria>}
+                  {!!o.preferred_cities.length && <Criteria label="Villes">{o.preferred_cities.join(', ')}</Criteria>}
                   {questions.some((q) => q.ideal_answer != null) && (
-                    <Criteria label="Questions">{questions.filter((q) => q.ideal_answer != null).length} scored{questions.some((q) => q.knockout) ? `, ${questions.filter((q) => q.knockout).length} knockout` : ''}</Criteria>
+                    <Criteria label="Questions">{questions.filter((q) => q.ideal_answer != null).length} notée(s){questions.some((q) => q.knockout) ? `, ${questions.filter((q) => q.knockout).length} éliminatoire(s)` : ''}</Criteria>
                   )}
                 </dl>
               </>
             )}
             <Can edit>
-              <Link to="edit" className="mt-4 inline-block text-xs font-medium text-brand-600 hover:underline">{hasCriteria ? 'Edit criteria' : 'Set scoring criteria'}</Link>
+              <Link to="edit" className="mt-4 inline-block text-xs font-medium text-brand-600 hover:underline">{hasCriteria ? 'Modifier les critères' : 'Définir les critères de notation'}</Link>
             </Can>
           </Card>
 
@@ -285,60 +286,60 @@ export function OpeningDetailPage() {
             <div className="flex items-start gap-3">
               <span className="rounded-lg bg-brand-50 p-2 text-brand-600"><FolderOpen className="size-5" /></span>
               <div className="flex-1">
-                <h2 className="text-sm font-semibold">Talent pool</h2>
+                <h2 className="text-sm font-semibold">Vivier de talents</h2>
                 <p className="mt-0.5 text-sm text-slate-600">
-                  <span className="text-lg font-semibold tabular-nums text-slate-900">{pool.data ?? '–'}</span> candidate{pool.data === 1 ? '' : 's'} kept for future roles
+                  <span className="text-lg font-semibold tabular-nums text-slate-900">{pool.data ?? '–'}</span> candidat{pool.data === 1 ? '' : 's'} gardé{pool.data === 1 ? '' : 's'} pour de futurs postes
                 </p>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <Can edit>
-                <Button size="sm" onClick={() => setPicking(true)} disabled={!pool.data}><Plus className="size-4" />Add from talent pool</Button>
+                <Button size="sm" onClick={() => setPicking(true)} disabled={!pool.data}><Plus className="size-4" />Ajouter depuis le vivier</Button>
               </Can>
-              <Link to="/applications?stage=talentpool"><Button size="sm" variant="ghost">View pool</Button></Link>
+              <Link to="/applications?stage=talentpool"><Button size="sm" variant="ghost">Voir le vivier</Button></Link>
             </div>
           </Card>
 
           <Card className="p-5">
-            <h2 className="text-sm font-semibold">Status</h2>
+            <h2 className="text-sm font-semibold">Statut</h2>
             <div className="mt-3"><Badge tone={st.tone}>{st.label}</Badge></div>
             <p className="mt-2 text-xs text-slate-500">{st.hint}</p>
             {o.status === 'published' && profile?.company && (
               <div className="mt-4">
-                <p className="mb-1.5 text-xs font-medium text-slate-600">Application link</p>
-                <CopyField value={jobUrl(profile.company.slug, o.id)} label="Application link" />
+                <p className="mb-1.5 text-xs font-medium text-slate-600">Lien de candidature</p>
+                <CopyField value={jobUrl(profile.company.slug, o.id)} label="Lien de candidature" />
               </div>
             )}
             <Can edit><div className="mt-4 flex flex-wrap gap-2">
               {Constants.public.Enums.opening_status.filter((s) => s !== o.status).map((s) => (
                 <Button key={s} size="sm" variant="secondary" loading={setStatus.isPending && setStatus.variables === s} onClick={() => setStatus.mutate(s)}>
-                  Make {OPENING_STATUS[s].label.toLowerCase()}
+                  Passer en « {OPENING_STATUS[s].label.toLowerCase()} »
                 </Button>
               ))}
             </div></Can>
           </Card>
 
           <Card className="p-5">
-            <h2 className="text-sm font-semibold">Details</h2>
+            <h2 className="text-sm font-semibold">Détails</h2>
             <dl className="mt-3 space-y-2.5 text-sm">
-              <Row label="Department" icon={Building2}>{o.department?.name ?? '—'}</Row>
-              <Row label="Location" icon={MapPin}>{o.location ? `${o.location.name}, ${o.location.city}` : '—'}</Row>
-              <Row label="Remote" icon={Globe}>{o.remote ? 'Yes' : 'No'}</Row>
-              <Row label="Type">{o.type}</Row>
-              <Row label="Experience">{o.experience || '—'}</Row>
-              <Row label="Industry">{o.industry || '—'}</Row>
+              <Row label="Département" icon={Building2}>{o.department?.name ?? '—'}</Row>
+              <Row label="Site" icon={MapPin}>{o.location ? `${o.location.name}, ${o.location.city}` : '—'}</Row>
+              <Row label="Télétravail" icon={Globe}>{o.remote ? 'Oui' : 'Non'}</Row>
+              <Row label="Contrat">{o.type}</Row>
+              <Row label="Expérience">{o.experience || '—'}</Row>
+              <Row label="Domaine">{o.domain ? domainLabel(o) : '—'}</Row>
             </dl>
           </Card>
 
           <Card className="p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">Screening questions</h2>
+              <h2 className="text-sm font-semibold">Questionnaire</h2>
               {o.template && (
-                <Link to={`/settings/screening-templates/${o.template.id}`} className="text-xs font-medium text-brand-600 hover:underline">Edit</Link>
+                <Link to={`/settings/screening-templates/${o.template.id}`} className="text-xs font-medium text-brand-600 hover:underline">Modifier</Link>
               )}
             </div>
             {!o.template ? (
-              <p className="mt-3 text-sm text-slate-500">Standard application form only.</p>
+              <p className="mt-3 text-sm text-slate-500">Formulaire de candidature standard uniquement.</p>
             ) : (
               <>
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500"><ClipboardList className="size-3" />{o.template.name}</p>
@@ -347,10 +348,10 @@ export function OpeningDetailPage() {
                     <li key={q.id} className="text-sm">
                       <span className="text-slate-400">{i + 1}.</span> {q.title}
                       {q.required && <span className="text-red-500"> *</span>}
-                      <span className="ml-1 text-xs text-slate-400">({questionTypeLabel(q.type)}{q.ideal_answer != null ? ', scored' : ''}{q.knockout ? ', knockout' : ''})</span>
+                      <span className="ml-1 text-xs text-slate-400">({questionTypeLabel(q.type)}{q.ideal_answer != null ? ', notée' : ''}{q.knockout ? ', éliminatoire' : ''})</span>
                     </li>
                   ))}
-                  {!questions.length && <li className="text-sm text-slate-400">This template has no questions yet.</li>}
+                  {!questions.length && <li className="text-sm text-slate-400">Ce questionnaire n'a pas encore de question.</li>}
                 </ol>
               </>
             )}

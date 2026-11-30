@@ -57,13 +57,13 @@ export function OpeningsListPage() {
   return (
     <>
       <PageHeader
-        title="Job openings"
-        description="Create and manage the positions you're hiring for."
-        actions={<Can edit><Link to="/openings/new"><Button><Plus className="size-4" />New opening</Button></Link></Can>}
+        title="Offres d'emploi"
+        description="Créez et gérez les postes que vous cherchez à pourvoir."
+        actions={<Can edit><Link to="/openings/new"><Button><Plus className="size-4" />Nouvelle offre</Button></Link></Can>}
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex gap-1 rounded-lg bg-slate-100 p-1" aria-label="Filter by status">
+        <nav className="flex gap-1 rounded-lg bg-slate-100 p-1" aria-label="Filtrer par statut">
           {tabs.map((t) => (
             <button
               key={t}
@@ -73,14 +73,14 @@ export function OpeningsListPage() {
                 status === t ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900',
               )}
             >
-              {t === 'all' ? 'All' : OPENING_STATUS[t].label}
+              {t === 'all' ? 'Toutes' : OPENING_STATUS[t].label}
               <span className="ml-1.5 text-xs text-slate-400 tabular-nums">{countFor(t)}</span>
             </button>
           ))}
         </nav>
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-          <Input value={q} onChange={(e) => setParam('q', e.target.value)} placeholder="Search title or code" className="pl-9" aria-label="Search openings" />
+          <Input value={q} onChange={(e) => setParam('q', e.target.value)} placeholder="Rechercher un intitulé ou un code" className="pl-9" aria-label="Rechercher une offre" />
         </div>
       </div>
 
@@ -92,9 +92,9 @@ export function OpeningsListPage() {
         ) : !rows.length ? (
           <EmptyState
             icon={<Briefcase className="size-5" />}
-            title={needle ? 'No matching openings' : status === 'all' ? 'No openings yet' : `No ${OPENING_STATUS[status].label.toLowerCase()} openings`}
-            description={needle ? 'Try a different search.' : 'Create an opening to start receiving applications.'}
-            action={!needle && canEdit ? <Link to="/openings/new"><Button size="sm"><Plus className="size-4" />New opening</Button></Link> : undefined}
+            title={needle ? 'Aucune offre ne correspond' : status === 'all' ? 'Aucune offre pour le moment' : `Aucune offre « ${OPENING_STATUS[status].label.toLowerCase()} »`}
+            description={needle ? 'Essayez une autre recherche.' : 'Créez une offre pour commencer à recevoir des candidatures.'}
+            action={!needle && canEdit ? <Link to="/openings/new"><Button size="sm"><Plus className="size-4" />Nouvelle offre</Button></Link> : undefined}
           />
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -112,13 +112,13 @@ export function OpeningsListPage() {
                         <span className="font-mono">{o.code}</span>
                         {o.department && <span className="inline-flex items-center gap-1"><Building2 className="size-3" />{o.department.name}</span>}
                         {o.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3" />{o.location.name}</span>}
-                        {o.remote && <span className="inline-flex items-center gap-1"><Globe className="size-3" />Remote</span>}
+                        {o.remote && <span className="inline-flex items-center gap-1"><Globe className="size-3" />Télétravail</span>}
                         <span>{o.type}</span>
                       </p>
                     </div>
                     <div className="text-right">
                       <p className="text-lg font-semibold tabular-nums">{o.opening_applicants[0]?.count ?? 0}</p>
-                      <p className="text-xs text-slate-500">applicants</p>
+                      <p className="text-xs text-slate-500">candidat{(o.opening_applicants[0]?.count ?? 0) > 1 ? 's' : ''}</p>
                     </div>
                     <p className="w-28 text-right text-xs text-slate-500">{formatDate(o.created_at)}</p>
                   </Link>

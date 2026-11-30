@@ -135,7 +135,7 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
       <div className={cn('relative w-full rounded-xl bg-white shadow-xl', size === 'lg' ? 'max-w-2xl' : 'max-w-md')}>
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-          <button type="button" onClick={onClose} className="rounded-md p-1 text-slate-500 hover:bg-slate-100" aria-label="Close">
+          <button type="button" onClick={onClose} className="rounded-md p-1 text-slate-500 hover:bg-slate-100" aria-label="Fermer">
             <X className="size-4" />
           </button>
         </div>
@@ -159,7 +159,7 @@ export function Checkbox({ label, ...props }: InputHTMLAttributes<HTMLInputEleme
 export function Stars({ value, onChange, size = 'sm', disabled }: { value: number; onChange?: (v: number) => void; size?: 'sm' | 'md'; disabled?: boolean }) {
   const cls = size === 'md' ? 'size-5' : 'size-3.5'
   return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`Rating ${value} of 5`}>
+    <span className="inline-flex items-center gap-0.5" aria-label={`Note : ${value} sur 5`}>
       {[1, 2, 3, 4, 5].map((n) => {
         const star = <Star className={cn(cls, n <= value ? 'fill-amber-400 text-amber-400' : 'text-slate-300')} />
         return onChange ? (
@@ -169,7 +169,7 @@ export function Stars({ value, onChange, size = 'sm', disabled }: { value: numbe
             disabled={disabled}
             onClick={(e) => { e.stopPropagation(); onChange(n === value ? 0 : n) }}
             className="rounded p-0.5 hover:bg-amber-50 disabled:opacity-50"
-            aria-label={`${n} star${n > 1 ? 's' : ''}`}
+            aria-label={`${n} étoile${n > 1 ? 's' : ''}`}
           >
             {star}
           </button>

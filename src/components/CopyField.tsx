@@ -11,11 +11,11 @@ export function CopyField({ value, label }: { value: string; label: string }) {
         type="button"
         onClick={() => navigator.clipboard.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) })}
         className="rounded-md p-1.5 text-slate-500 hover:bg-white hover:text-slate-900"
-        title="Copy link"
+        title="Copier le lien"
       >
         {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
       </button>
-      <a href={value} target="_blank" rel="noopener noreferrer" className="rounded-md p-1.5 text-slate-500 hover:bg-white hover:text-slate-900" title="Open">
+      <a href={value} target="_blank" rel="noopener noreferrer" className="rounded-md p-1.5 text-slate-500 hover:bg-white hover:text-slate-900" title="Ouvrir">
         <ExternalLink className="size-4" />
       </a>
     </div>

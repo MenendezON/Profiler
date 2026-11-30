@@ -26,8 +26,12 @@ declare
     'Comptable fournisseurs', 'Chef d''équipe production', 'Magasinier cariste',
     'Commercial B2B — Matériaux métalliques', 'Ingénieur méthodes', 'Assistant(e) ressources humaines',
     'Technicien support informatique'];
-  o_types  text[] := array['Full Time','Full Time','Full Time','Full Time','Full Time','Full Time','Full Time','Full Time','Contract','Full Time'];
-  o_exp    text[] := array['Associate','Entry Level','Mid-Senior Level','Associate','Mid-Senior Level','Entry Level','Associate','Mid-Senior Level','Entry Level','Associate'];
+  o_types  text[] := array['CDI','CDI','CDI','CDI','CDI','CDI','CDI','CDI','CDD','CDI'];
+  o_exp    text[] := array['Intermédiaire','Débutant','Confirmé','Intermédiaire','Confirmé','Débutant','Intermédiaire','Confirmé','Débutant','Intermédiaire'];
+  o_domain text[] := array['Maintenance','Production','QHSE','Finance et comptabilité','Production','Logistique et supply chain',
+                           'Commercial et marketing','Ingénierie et méthodes','Ressources humaines','Technologies de l''information'];
+  o_sub    text[] := array['Électromécanique','Soudure et chaudronnerie','Sécurité','Comptabilité','Encadrement de production','Magasin et stocks',
+                           'Vente B2B','Méthodes','Administration du personnel et paie','Support informatique'];
   o_status public.opening_status[] := array['published','published','published','published','internal','published','published','published','internal','unpublished']::public.opening_status[];
   o_weight int[]  := array[28, 30, 14, 18, 10, 25, 20, 12, 13, 0];   -- somme = 170 (+15 vivier ≈ 185 tirés au sort)
   o_skills text[] := array[
@@ -79,19 +83,19 @@ begin
   for i in 1..10 loop
     v_created := now() - make_interval(days => 40 + (random() * 80)::int, hours => (random() * 10)::int);
     insert into public.openings (company_id, title, description, location_id, department_id, template_id,
-                                 remote, experience, type, industry, status, created_by, created_at, updated_at)
+                                 remote, experience, type, domain, subdomain, status, created_by, created_at, updated_at)
     values (v_company, o_titles[i],
             format(E'[DÉMO] Offre fictive générée pour la démonstration.\n\nNous recherchons un(e) %s pour renforcer nos équipes à Dakar. Compétences attendues : %s.',
                    lower(o_titles[i]), replace(o_skills[i], ',', ', ')),
             v_location,
             case when cardinality(v_depts) > 0 then v_depts[1 + (i % cardinality(v_depts))] end,
             case when i in (1, 2, 6) then v_template end,
-            i = 10, o_exp[i], o_types[i], 'Manufacturing', o_status[i], v_admin, v_created, v_created)
+            i = 10, o_exp[i], o_types[i], o_domain[i], o_sub[i], o_status[i], v_admin, v_created, v_created)
     returning id into v_id;
     v_opening_ids := v_opening_ids || v_id;
     v_opening_dates := v_opening_dates || v_created;
     insert into public.activity_log (company_id, actor_id, entity_type, entity_id, action, summary, details, opening_id, created_at)
-    select v_company, v_admin, 'opening', v_id, 'created', format('Created opening %s (%s)', o.title, o.code),
+    select v_company, v_admin, 'opening', v_id, 'created', format('Offre créée : %s (%s)', o.title, o.code),
            jsonb_build_object('status', o.status), v_id, v_created
     from public.openings o where o.id = v_id;
   end loop;
@@ -124,15 +128,16 @@ begin
       v_created := v_opening_dates[v_idx] + (now() - v_opening_dates[v_idx]) * (0.03 + random() * 0.95);
     end if;
 
-    v_skills := (select array_agg(s) from (select s from unnest(string_to_array(o_skills[coalesce(v_idx, 1 + floor(random() * 10)::int)], ',')) s
+    v_cum := coalesce(v_idx, 1 + floor(random() * 10)::int);   -- offre de référence (domaine, compétences)
+    v_skills := (select array_agg(s) from (select s from unnest(string_to_array(o_skills[v_cum], ',')) s
                                             order by random() limit 2 + floor(random() * 3)::int) x);
 
     insert into public.applicants (company_id, first_name, last_name, email, phone, city, experience, skills,
-                                   source, talent_pool, created_at, updated_at)
+                                   source, talent_pool, domain, subdomain, created_at, updated_at)
     values (v_company, v_first, v_last, v_email,
             format('+221 7%s %s %s %s', (array['0','6','7','8'])[1 + floor(random() * 4)::int],
                    lpad((floor(random() * 1000))::text, 3, '0'), lpad((floor(random() * 100))::text, 2, '0'), lpad((floor(random() * 100))::text, 2, '0')),
-            v_city, floor(random() * 15)::int, v_skills, v_src, v_pool, v_created, v_created)
+            v_city, floor(random() * 15)::int, v_skills, v_src, v_pool, o_domain[v_cum], o_sub[v_cum], v_created, v_created)
     returning id into v_cand;
 
     if v_pool then
@@ -140,7 +145,7 @@ begin
       values (null, v_cand, 'talentpool', 2 + floor(random() * 4)::int, v_src, v_created, v_created)
       returning id into v_app;
       insert into public.activity_log (company_id, actor_id, entity_type, entity_id, action, summary, details, applicant_id, created_at)
-      values (v_company, v_admin, 'application', v_app, 'applied', format('%s added to the talent pool', v_name),
+      values (v_company, v_admin, 'application', v_app, 'applied', format('%s ajouté(e) au vivier', v_name),
               jsonb_build_object('source', v_src, 'stage', 'talentpool'), v_cand, v_created);
       continue;
     end if;
@@ -160,7 +165,7 @@ begin
 
     insert into public.activity_log (company_id, actor_id, entity_type, entity_id, action, summary, details, applicant_id, opening_id, created_at)
     values (v_company, case when v_src = 'Career page' then null else v_admin end, 'application', v_app, 'applied',
-            format('%s applied to %s', v_name, v_title), jsonb_build_object('source', v_src, 'stage', 'new'),
+            format('%s a postulé à %s', v_name, v_title), jsonb_build_object('source', v_src, 'stage', 'new'),
             v_cand, v_opening_ids[v_idx], v_created);
 
     -- historique des étapes, à dates croissantes (jamais dans le futur)
@@ -172,7 +177,7 @@ begin
       begin
         insert into public.activity_log (company_id, actor_id, entity_type, entity_id, action, summary, details, applicant_id, opening_id, created_at)
         values (v_company, v_admin, 'application', v_app, 'stage_changed',
-                format('%s: %s → %s (%s)', v_name, private.stage_label(v_prev), private.stage_label(v_to), v_title),
+                format('%s : %s → %s (%s)', v_name, private.stage_label(v_prev), private.stage_label(v_to), v_title),
                 jsonb_build_object('from', v_prev, 'to', v_to), v_cand, v_opening_ids[v_idx], v_t);
 
         -- un entretien au passage à l'étape « Entretien »
@@ -212,7 +217,7 @@ end $$;
 update public.openings o set
   required_skills  = x.s[1:2],
   preferred_skills = x.s[3:4],
-  min_experience   = case o.experience when 'Entry Level' then 1 when 'Associate' then 3 else 6 end,
+  min_experience   = case o.experience when 'Débutant' then 1 when 'Intermédiaire' then 3 else 6 end,
   preferred_cities = array['Dakar', 'Pikine', 'Guédiawaye', 'Rufisque', 'Diamniadio']
 from (select id, string_to_array(split_part(split_part(description, 'Compétences attendues : ', 2), '.', 1), ', ') as s
       from public.openings where description like '[DÉMO]%') x
