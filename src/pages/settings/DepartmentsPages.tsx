@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { formatDate, unwrap } from '@/lib/utils'
-import { Alert, Button, Card, EmptyState, Field, Input, PageHeader, Spinner } from '@/components/ui'
+import { Alert, Button, Card, EmptyState, Field, Input, PageHeader, PageSkeleton, SkeletonRows } from '@/components/ui'
 import { BackTo } from './LocationsPages'
 import { Can, useRole } from '@/lib/auth'
 
@@ -13,7 +13,7 @@ const KEY = ['departments']
 export function DepartmentsListPage() {
   const qc = useQueryClient()
   const { isAdmin } = useRole()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: KEY,
     queryFn: async () => unwrap(await supabase.from('departments').select('*, openings(count)').order('name')),
   })
@@ -30,11 +30,11 @@ export function DepartmentsListPage() {
         description="Équipes responsables de vos offres."
         actions={<Can admin><Link to="new"><Button><Plus className="size-4" />Ajouter un département</Button></Link></Can>}
       />
-      {error && <Alert>{error.message}</Alert>}
+      {error && <Alert onRetry={() => refetch()}>{error.message}</Alert>}
       {remove.error && <Alert>{remove.error.message}</Alert>}
       <Card>
         {isLoading ? (
-          <div className="p-6"><Spinner /></div>
+          <SkeletonRows />
         ) : !data?.length ? (
           <EmptyState
             icon={<Building2 className="size-5" />}
@@ -99,7 +99,7 @@ export function DepartmentFormPage() {
     save.mutate(String(new FormData(e.currentTarget).get('name') ?? '').trim())
   }
 
-  if (isEdit && existing.isLoading) return <Spinner />
+  if (isEdit && existing.isLoading) return <PageSkeleton />
 
   return (
     <>

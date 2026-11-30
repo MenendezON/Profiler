@@ -2,11 +2,32 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#333D46" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Profiler — Suivi des candidatures</title>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Remplacé par page pour les offres et pages carrières (api/share.ts) et mis à jour à chaque navigation (src/lib/meta.ts) -->
+    <!--app-meta-->
+    <title>Profiler — Logiciel de suivi des candidatures</title>
+    <meta name="description" content="Profiler est le logiciel de suivi des candidatures des équipes RH : publiez vos offres, recevez les candidatures, notez-les automatiquement et recrutez plus vite." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Profiler" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="Profiler — Logiciel de suivi des candidatures" />
+    <meta property="og:description" content="Publiez vos offres, recevez les candidatures, notez-les automatiquement et recrutez plus vite." />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Profiler — Logiciel de suivi des candidatures" />
+    <meta name="twitter:description" content="Publiez vos offres, recevez les candidatures, notez-les automatiquement et recrutez plus vite." />
+    <meta name="twitter:image" content="/og-image.png" />
+    <!--/app-meta-->
   </head>
   <body>
+    <noscript>Profiler a besoin de JavaScript pour fonctionner. Activez-le dans votre navigateur.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

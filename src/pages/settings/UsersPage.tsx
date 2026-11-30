@@ -6,7 +6,7 @@ import { cn, formatDate, unwrap } from '@/lib/utils'
 import { useProfile, useRole } from '@/lib/auth'
 import { Constants, type Enums, type Tables } from '@/lib/database.types'
 import { initials } from '@/lib/applications'
-import { Alert, Avatar, Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, Spinner } from '@/components/ui'
+import { Alert, Avatar, Badge, Button, Card, Dialog, EmptyState, Field, Input, PageHeader, Select, SkeletonRows } from '@/components/ui'
 import { BackTo } from './LocationsPages'
 
 type Role = Enums<'user_role'>
@@ -87,7 +87,7 @@ export function UsersPage() {
           <h2 className="text-sm font-semibold">Membres de l'équipe</h2>
         </div>
         {members.isLoading ? (
-          <div className="p-5"><Spinner /></div>
+          <SkeletonRows />
         ) : (
           <ul className="divide-y divide-slate-100">
             {(members.data ?? []).map((m) => {
@@ -99,7 +99,7 @@ export function UsersPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-900">
                       {`${m.first_name} ${m.last_name}`.trim() || m.email}
-                      {self && <span className="ml-1.5 text-xs font-normal text-slate-400">(vous)</span>}
+                      {self && <span className="ml-1.5 text-xs font-normal text-slate-500">(vous)</span>}
                     </p>
                     <p className="truncate text-xs text-slate-500">{m.email} · arrivé(e) le {formatDate(m.created_at)}</p>
                   </div>
@@ -150,7 +150,7 @@ export function UsersPage() {
             <h2 className="text-sm font-semibold">Invitations en attente</h2>
           </div>
           {invitations.isLoading ? (
-            <div className="p-5"><Spinner /></div>
+            <SkeletonRows />
           ) : !invitations.data?.length ? (
             <EmptyState
               icon={<Users className="size-5" />}

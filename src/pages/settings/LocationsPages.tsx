@@ -5,7 +5,7 @@ import { ArrowLeft, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn, unwrap } from '@/lib/utils'
 import type { TablesInsert } from '@/lib/database.types'
-import { Alert, Button, Card, EmptyState, Field, Input, PageHeader, Spinner } from '@/components/ui'
+import { Alert, Button, Card, EmptyState, Field, Input, PageHeader, PageSkeleton, SkeletonRows } from '@/components/ui'
 import { Can, useRole } from '@/lib/auth'
 
 const KEY = ['locations']
@@ -20,7 +20,7 @@ function useLocations() {
 export function LocationsListPage() {
   const qc = useQueryClient()
   const { isAdmin } = useRole()
-  const { data, isLoading, error } = useLocations()
+  const { data, isLoading, error, refetch } = useLocations()
   const remove = useMutation({
     mutationFn: async (id: string) => unwrap(await supabase.from('locations').delete().eq('id', id)),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
@@ -34,11 +34,11 @@ export function LocationsListPage() {
         description="Bureaux et sites auxquels rattacher vos offres."
         actions={<Can admin><Link to="new"><Button><Plus className="size-4" />Ajouter un site</Button></Link></Can>}
       />
-      {error && <Alert>{error.message}</Alert>}
+      {error && <Alert onRetry={() => refetch()}>{error.message}</Alert>}
       {remove.error && <Alert>{remove.error.message}</Alert>}
       <Card>
         {isLoading ? (
-          <div className="p-6"><Spinner /></div>
+          <SkeletonRows />
         ) : !data?.length ? (
           <EmptyState
             icon={<MapPin className="size-5" />}
@@ -120,7 +120,7 @@ export function LocationFormPage() {
     save.mutate({ name: v('name'), address: v('address'), city: v('city'), state: v('state'), country: v('country'), postal_code: v('postal_code') })
   }
 
-  if (isEdit && existing.isLoading) return <Spinner />
+  if (isEdit && existing.isLoading) return <PageSkeleton />
   const l = existing.data
 
   return (

@@ -127,7 +127,7 @@ export function TalentPoolPicker({ openingId, openingTitle, onClose }: { opening
       <div className="space-y-3">
         {(move.error || pool.error) && <Alert>{(move.error ?? pool.error)!.message}</Alert>}
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un nom, e-mail, ville, compétence" className="pl-9" aria-label="Rechercher dans le vivier" autoFocus />
         </div>
         {pool.isLoading ? (
@@ -151,7 +151,7 @@ export function TalentPoolPicker({ openingId, openingTitle, onClose }: { opening
                       {r.email}{r.city ? ` · ${r.city}` : ''}{r.opening_title ? ` · auparavant ${r.opening_title}` : ''}
                     </p>
                   </div>
-                  <span className="hidden text-xs text-slate-400 sm:block">{formatDate(r.updated_at!)}</span>
+                  <span className="hidden text-xs text-slate-500 sm:block">{formatDate(r.updated_at!)}</span>
                 </label>
               </li>
             ))}

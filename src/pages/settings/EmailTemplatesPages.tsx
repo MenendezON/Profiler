@@ -1,19 +1,20 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { notify } from '@/components/Toaster'
 import { Mail, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { formatDate, unwrap } from '@/lib/utils'
 import { Can, useRole } from '@/lib/auth'
 import { Constants } from '@/lib/database.types'
 import { KIND_LABELS, PLACEHOLDERS, SAMPLE_VARS, renderTemplate, type TemplateKind } from '@/lib/emailTemplates'
-import { Alert, Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select, Spinner, Textarea } from '@/components/ui'
+import { Alert, Badge, Button, Card, EmptyState, Field, Input, PageHeader, PageSkeleton, Select, SkeletonRows, Textarea } from '@/components/ui'
 import { BackTo } from './LocationsPages'
 
 const KEY = ['email-templates']
 
 export function EmailTemplatesListPage() {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: KEY,
     queryFn: async () => unwrap(await supabase.from('email_templates').select('*').order('kind').order('language').order('name')),
   })
@@ -29,9 +30,9 @@ export function EmailTemplatesListPage() {
         description="Les messages envoyés aux candidats. Les variables comme {{candidate_first_name}} sont remplacées automatiquement."
         actions={<Can edit><Link to="new"><Button><Plus className="size-4" />Nouveau modèle</Button></Link></Can>}
       />
-      {error && <Alert>{error.message}</Alert>}
+      {error && <Alert onRetry={() => refetch()}>{error.message}</Alert>}
       {isLoading ? (
-        <Card className="p-6"><Spinner /></Card>
+        <Card><SkeletonRows /></Card>
       ) : !data?.length ? (
         <Card><EmptyState icon={<Mail className="size-5" />} title="Aucun modèle" description="Créez votre premier modèle." /></Card>
       ) : (
@@ -48,7 +49,7 @@ export function EmailTemplatesListPage() {
                         <p className="truncate text-sm font-medium text-slate-900">{t.name}</p>
                         <p className="truncate text-xs text-slate-500">{t.subject}</p>
                       </div>
-                      <span className="hidden text-xs text-slate-400 sm:block">Modifié le {formatDate(t.updated_at)}</span>
+                      <span className="hidden text-xs text-slate-500 sm:block">Modifié le {formatDate(t.updated_at)}</span>
                     </Link>
                   </li>
                 ))}
@@ -86,7 +87,11 @@ export function EmailTemplateEditorPage() {
       isNew
         ? unwrap(await supabase.from('email_templates').insert(values).select('id').single())
         : unwrap(await supabase.from('email_templates').update(values).eq('id', id!).select('id').single()),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: KEY }); navigate('/settings/email-templates') },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEY })
+      notify({ title: 'Modèle enregistré', description: 'Il est disponible dans « Envoyer un e-mail » depuis la fiche d’un candidat.' })
+      navigate('/settings/email-templates')
+    },
   })
   const remove = useMutation({
     mutationFn: async () => unwrap(await supabase.from('email_templates').delete().eq('id', id!)),
@@ -116,7 +121,7 @@ export function EmailTemplateEditorPage() {
     })
   }
 
-  if (!isNew && existing.isLoading) return <Spinner />
+  if (!isNew && existing.isLoading) return <PageSkeleton />
 
   return (
     <>
@@ -181,7 +186,7 @@ export function EmailTemplateEditorPage() {
               <br />
               <span className="text-slate-500">Objet :</span> <strong>{renderTemplate(subject, SAMPLE_VARS) || '—'}</strong>
             </div>
-            <div className="whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-slate-800">{renderTemplate(body, SAMPLE_VARS) || <span className="text-slate-400">Votre message apparaîtra ici.</span>}</div>
+            <div className="whitespace-pre-wrap px-4 py-3 text-sm leading-relaxed text-slate-800">{renderTemplate(body, SAMPLE_VARS) || <span className="text-slate-500">Votre message apparaîtra ici.</span>}</div>
           </div>
         </Card>
       </form>

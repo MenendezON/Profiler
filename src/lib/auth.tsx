@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
 import type { Tables } from './database.types'
+import { clearDrafts, consumeVoluntaryLogout, markVoluntaryLogout, setLogoutReason, takeLogoutReason } from './session'
 
 type Profile = Tables<'profiles'> & { company: Pick<Tables<'companies'>, 'id' | 'name' | 'code' | 'slug'> | null }
 
@@ -20,7 +21,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }))
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      setState({ session, loading: false })
+      setState((prev) => {
+        // Déconnexion non demandée alors qu'une session existait : jeton expiré ou révoqué.
+        if (event === 'SIGNED_OUT' && prev.session && !consumeVoluntaryLogout()) {
+          const pending = takeLogoutReason()
+          setLogoutReason(pending ?? 'expired')
+        }
+        return { session, loading: false }
+      })
       if (event === 'SIGNED_OUT') queryClient.clear()
     })
     return () => sub.subscription.unsubscribe()
@@ -53,7 +61,12 @@ export function useProfile() {
   })
 }
 
-export const signOut = () => supabase.auth.signOut()
+/** Déconnexion volontaire : on efface aussi les brouillons (poste partagé). */
+export const signOut = () => {
+  markVoluntaryLogout()
+  clearDrafts()
+  return supabase.auth.signOut()
+}
 
 export class AccessRevokedError extends Error {
   constructor() {

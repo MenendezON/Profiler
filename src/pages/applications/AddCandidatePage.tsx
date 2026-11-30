@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useFormDraft } from '@/lib/drafts'
+import { DraftNotice } from '@/components/DraftNotice'
+import { notify } from '@/components/Toaster'
 import { FileText, Upload, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { unwrap } from '@/lib/utils'
@@ -8,7 +11,7 @@ import { useProfile } from '@/lib/auth'
 import { Constants, type Json, type Tables } from '@/lib/database.types'
 import { STAGE_LABELS } from '@/lib/constants'
 import { RESUME_ACCEPT, invalidateApplications, uploadApplicantFile, validateResume, type Stage } from '@/lib/applications'
-import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, Select, Spinner, Textarea } from '@/components/ui'
+import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, PageSkeleton, Select, Textarea } from '@/components/ui'
 import { BackTo } from '../settings/LocationsPages'
 import { DomainPicker } from '@/components/DomainPicker'
 import type { DomainValue } from '@/lib/domains'
@@ -41,6 +44,8 @@ export function AddCandidatePage() {
   const opening = openings.data?.find((o) => o.id === openingId)
   const effectiveDomain: DomainValue = domain ?? { domain: opening?.domain ?? '', subdomain: opening?.subdomain ?? '' }
   const questions: Question[] = [...(opening?.template?.questions ?? [])].sort((a, b) => a.position - b.position)
+
+  const draft = useFormDraft('candidate:new')
 
   const save = useMutation({
     mutationFn: async (form: FormData) => {
@@ -112,6 +117,8 @@ export function AddCandidatePage() {
     },
     onSuccess: ({ applicationId }) => {
       invalidateApplications(qc)
+      draft.clear()
+      notify({ title: 'Candidat ajouté', description: 'Sa fiche est ouverte : consultez son score, puis faites-le avancer ou planifiez un entretien.', next: { label: 'Ajouter un autre candidat', to: '/applications/new' } })
       const from = params.get('opening')
       navigate(from ? `/openings/${from}?application=${applicationId}` : `/applications?stage=all&application=${applicationId}`)
     },
@@ -132,7 +139,7 @@ export function AddCandidatePage() {
     save.mutate(new FormData(e.currentTarget))
   }
 
-  if (openings.isLoading) return <Spinner />
+  if (openings.isLoading) return <PageSkeleton />
 
   return (
     <>
@@ -141,8 +148,9 @@ export function AddCandidatePage() {
         : <BackTo to="/applications" label="Candidatures" />}
       <PageHeader title="Ajouter un candidat" description="Enregistrez un candidat reçu par e-mail, en personne ou recommandé." />
 
-      <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-3">
+      <form ref={draft.ref} onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <DraftNotice restoredAt={draft.restoredAt} onDiscard={draft.clear} />
           {(save.error || openings.error || fileError) && <Alert>{fileError ?? friendlyError((save.error ?? openings.error)!.message)}</Alert>}
 
           <Card className="grid gap-4 p-6 sm:grid-cols-2">
@@ -217,7 +225,7 @@ function FilePicker({ label, file, onPick, onClear }: { label: string; file: Fil
       <p className="mb-1.5 text-sm font-medium text-slate-700">{label}</p>
       {file ? (
         <div className="flex items-center gap-3 rounded-lg border border-slate-200 p-3">
-          <FileText className="size-6 text-brand-600" />
+          <FileText className="size-6 text-brand-700" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{file.name}</p>
             <p className="text-xs text-slate-500">{(file.size / 1024 / 1024).toFixed(2)} Mo</p>

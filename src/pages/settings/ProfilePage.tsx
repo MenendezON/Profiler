@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { unwrap } from '@/lib/utils'
 import { useProfile } from '@/lib/auth'
-import { Alert, Badge, Button, Card, Field, Input, PageHeader, Spinner } from '@/components/ui'
+import { Alert, Badge, Button, Card, Field, Input, PageHeader, PageSkeleton } from '@/components/ui'
 import { BackTo } from './LocationsPages'
 import { ROLE_INFO } from './UsersPage'
 import { authError } from '@/lib/authErrors'
@@ -29,7 +29,7 @@ export function ProfilePage() {
     onSuccess: () => setPwDone(true),
   })
 
-  if (isLoading || !me) return <Spinner />
+  if (isLoading || !me) return <PageSkeleton />
 
   return (
     <>

@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { cn, unwrap } from '@/lib/utils'
 import { OPENING_STATUS, STAGE_LABELS } from '@/lib/constants'
 import type { Enums } from '@/lib/database.types'
-import { Alert, Badge, Button, Card, Input, PageHeader, Select, Spinner } from '@/components/ui'
+import { Alert, Badge, Button, Card, Input, PageHeader, Select, SkeletonRows } from '@/components/ui'
 import { BarList, ColumnChart, SERIES, SegmentedBar, TableView } from '@/components/charts'
 
 interface Report {
@@ -120,7 +120,7 @@ export function ReportsPage() {
             <button
               key={p.id}
               onClick={() => set({ range: p.id === '90' ? null : p.id, from: null, to: null })}
-              className={cn('rounded-md px-3 py-1.5 text-sm font-medium', preset === p.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')}
+              className={cn('rounded-md px-3 py-1.5 text-sm font-medium', preset === p.id ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900')}
             >
               {p.label}
             </button>
@@ -134,8 +134,8 @@ export function ReportsPage() {
         </Select>
       </div>
 
-      {report.error && <Alert>{report.error.message}</Alert>}
-      {report.isLoading && <Card className="p-6"><Spinner /></Card>}
+      {report.error && <Alert onRetry={() => report.refetch()}>{report.error.message}</Alert>}
+      {report.isLoading && <Card><SkeletonRows /></Card>}
 
       {r && (
         <div className={cn('space-y-6 transition-opacity', report.isFetching && 'opacity-60')}>
@@ -156,7 +156,7 @@ export function ReportsPage() {
               <BarList
                 label="Entonnoir de recrutement"
                 rows={r.funnel.map((f) => ({ label: STAGE_LABELS[f.stage], value: f.count, note: `${pct(f.count, r.applications)} des candidatures` }))}
-                suffix={(row) => <span className="text-xs text-slate-400">{pct(row.value, r.applications)}</span>}
+                suffix={(row) => <span className="text-xs text-slate-500">{pct(row.value, r.applications)}</span>}
               />
               <TableView head={['Étape', 'Atteinte par', '% des candidatures']} rows={r.funnel.map((f) => [STAGE_LABELS[f.stage], f.count, pct(f.count, r.applications)])} />
             </Card>
@@ -198,7 +198,7 @@ export function ReportsPage() {
                   <TableView head={['Domaine', 'Candidatures', 'Embauches']} rows={r.by_domain.map((s) => [s.domain, s.count, s.hired])} />
                 </>
               ) : (
-                <p className="py-6 text-center text-sm text-slate-400">Aucune candidature sur cette période.</p>
+                <p className="py-6 text-center text-sm text-slate-500">Aucune candidature sur cette période.</p>
               )}
             </Card>
 
@@ -249,7 +249,7 @@ export function ReportsPage() {
                       <tr key={o.opening_id} className="hover:bg-slate-50">
                         <td className="px-5 py-2.5">
                           <Link to={`/openings/${o.opening_id}`} className="font-medium text-slate-900 hover:text-brand-700 hover:underline">{o.title}</Link>
-                          <span className="ml-2 font-mono text-xs text-slate-400">{o.code}</span>
+                          <span className="ml-2 font-mono text-xs text-slate-500">{o.code}</span>
                           <span className="ml-2"><Badge tone={OPENING_STATUS[o.status].tone}>{OPENING_STATUS[o.status].label}</Badge></span>
                         </td>
                         <td className="px-3 py-2.5 text-right tabular-nums">{o.total}</td>
@@ -263,7 +263,7 @@ export function ReportsPage() {
                 </table>
               </div>
             ) : (
-              <p className="px-5 py-6 text-sm text-slate-400">Aucune offre avec des candidatures sur cette période.</p>
+              <p className="px-5 py-6 text-sm text-slate-500">Aucune offre avec des candidatures sur cette période.</p>
             )}
           </Card>
         </div>
@@ -277,7 +277,7 @@ function Tile({ label, value, hint }: { label: string; value: number | string; h
     <Card className="p-4">
       <p className="text-xs text-slate-500">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{typeof value === 'number' ? value.toLocaleString('fr-FR') : value}</p>
-      {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
     </Card>
   )
 }

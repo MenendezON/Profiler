@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { History } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { unwrap } from '@/lib/utils'
-import { Alert, Button, Card, EmptyState, Input, PageHeader, Select, Spinner } from '@/components/ui'
+import { Alert, Button, Card, EmptyState, Input, PageHeader, Select, SkeletonRows } from '@/components/ui'
 import { ActivityItem, type ActivityRow } from '@/components/ActivityTimeline'
 import { BackTo } from './LocationsPages'
 
@@ -78,10 +78,10 @@ export function ActivityLogPage() {
         <Input type="date" value={to} onChange={(e) => set('to', e.target.value)} aria-label="Date de fin" />
       </div>
 
-      {feed.error && <Alert>{feed.error.message}</Alert>}
+      {feed.error && <Alert onRetry={() => feed.refetch()}>{feed.error.message}</Alert>}
 
       {feed.isLoading ? (
-        <Card className="p-6"><Spinner /></Card>
+        <Card><SkeletonRows /></Card>
       ) : !rows.length ? (
         <Card><EmptyState icon={<History className="size-5" />} title="Aucune activité" description="Rien ne correspond à ces filtres pour le moment." /></Card>
       ) : (

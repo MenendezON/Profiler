@@ -1,13 +1,16 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Briefcase, CheckCircle2, FileText, Upload, X } from 'lucide-react'
+import { ArrowLeft, Briefcase, CalendarCheck, FileText, Mail, PartyPopper, Search, Upload, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import type { Json } from '@/lib/database.types'
 import { RESUME_ACCEPT, validateResume } from '@/lib/applications'
 import { fetchPublicOpening, uploadApplicationFile, type PublicQuestion } from '@/lib/careers'
 import { formatDate } from '@/lib/utils'
-import { Alert, Badge, Button, Card, Checkbox, EmptyState, Field, Input, Select, Spinner, Textarea } from '@/components/ui'
+import { Alert, Badge, Button, Card, Checkbox, EmptyState, ErrorState, Field, FieldError, Input, Select, Skeleton, SkeletonRows, Textarea } from '@/components/ui'
+import { usePageMeta } from '@/lib/meta'
+import { useFormDraft } from '@/lib/drafts'
+import { DraftNotice } from '@/components/DraftNotice'
 import { CareersShell, OpeningMeta } from './CareersPage'
 import { TagInput } from '@/components/TagInput'
 
@@ -17,11 +20,21 @@ export function JobPage() {
   const [coverLetter, setCoverLetter] = useState<File | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [skills, setSkills] = useState<string[]>([])
+  const openedAt = useRef(Date.now())
+  const draft = useFormDraft(`apply:${openingId}`)
+  const [formInView, setFormInView] = useState(false)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['public-opening', slug, openingId],
     queryFn: () => fetchPublicOpening(slug, openingId),
   })
+
+  usePageMeta(data ? {
+    title: `${data.opening.title} — ${data.company.name}`,
+    description: summarize(data.opening.description) ||
+      `${data.company.name} recrute : ${data.opening.title} (${data.opening.type}${data.opening.location ? `, ${data.opening.location.city}` : ''}). Postulez en ligne.`,
+    image: `${window.location.origin}/api/og?slug=${encodeURIComponent(slug)}&id=${encodeURIComponent(openingId)}`,
+  } : isLoading ? null : { title: 'Offre indisponible', noindex: true })
 
   const apply = useMutation({
     mutationFn: async (form: FormData) => {
@@ -48,11 +61,23 @@ export function JobPage() {
         p_cover_letter_path: coverPath,
         p_answers: answers,
         p_skills: skills,
+        // Anti-spam : champ piège (vide pour un humain) et temps passé sur le formulaire.
+        p_website: s('website') || undefined,
+        p_elapsed_ms: Date.now() - openedAt.current,
       })
       if (error) throw new Error(error.message)
     },
-    onSuccess: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+    onSuccess: () => { draft.clear(); window.scrollTo({ top: 0, behavior: 'smooth' }) },
   })
+
+  // Le bouton « Postuler » fixe (mobile) disparaît quand le formulaire est à l'écran : une seule action visible.
+  useEffect(() => {
+    const form = document.getElementById('postuler')
+    if (!form) return
+    const io = new IntersectionObserver(([e]) => setFormInView(e.isIntersecting), { threshold: 0.05 })
+    io.observe(form)
+    return () => io.disconnect()
+  }, [data, apply.isSuccess])
 
   function pick(set: (f: File | null) => void) {
     return (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,9 +95,23 @@ export function JobPage() {
     apply.mutate(new FormData(e.currentTarget))
   }
 
-  if (isLoading) return <div className="flex h-full items-center justify-center"><Spinner className="size-6" /></div>
+  if (isLoading) {
+    return (
+      <CareersShell slug={slug}>
+        <Skeleton className="h-9 w-80 max-w-full" /><Skeleton className="mt-3 h-4 w-64" />
+        <div className="mt-8 grid gap-8 lg:grid-cols-5">
+          <Card className="lg:col-span-3"><SkeletonRows rows={5} /></Card>
+          <Card className="lg:col-span-2"><SkeletonRows rows={4} /></Card>
+        </div>
+      </CareersShell>
+    )
+  }
 
-  if (error || !data) {
+  if (error) {
+    return <CareersShell slug={slug}><Card><ErrorState message={error.message} onRetry={() => refetch()} /></Card></CareersShell>
+  }
+
+  if (!data) {
     return (
       <CareersShell slug={slug}>
         <Card>
@@ -92,13 +131,20 @@ export function JobPage() {
   if (apply.isSuccess) {
     return (
       <CareersShell companyName={company.name} slug={slug} website={company.website}>
-        <Card className="p-10 text-center">
-          <CheckCircle2 className="mx-auto size-12 text-emerald-500" />
-          <h1 className="mt-4 text-2xl font-semibold">Candidature envoyée</h1>
+        <Card className="p-8 text-center sm:p-10">
+          <div className="pop-in mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+            <PartyPopper className="size-8" aria-hidden />
+          </div>
+          <h1 className="mt-4 text-2xl font-semibold" tabIndex={-1} ref={(el) => el?.focus()}>Candidature envoyée, bravo !</h1>
           <p className="mx-auto mt-2 max-w-md text-slate-600">
-            Merci d'avoir postulé au poste de <strong>{opening.title}</strong>. L'équipe {company.name} étudiera votre candidature et vous contactera si votre profil correspond.
+            Merci d'avoir postulé au poste de <strong>{opening.title}</strong> chez {company.name}. Votre dossier est bien arrivé.
           </p>
-          <Link to={`/careers/${slug}`} className="mt-6 inline-block"><Button variant="secondary">Voir les autres postes</Button></Link>
+          <ol className="mx-auto mt-8 max-w-sm space-y-4 text-left text-sm">
+            <li className="flex gap-3"><Search className="mt-0.5 size-4 shrink-0 text-slate-600" /><span><strong className="text-slate-900">Étude du dossier.</strong> L'équipe de recrutement examine chaque candidature.</span></li>
+            <li className="flex gap-3"><Mail className="mt-0.5 size-4 shrink-0 text-slate-600" /><span><strong className="text-slate-900">Réponse par e-mail ou téléphone</strong> si votre profil correspond — pensez à vérifier vos courriers indésirables.</span></li>
+            <li className="flex gap-3"><CalendarCheck className="mt-0.5 size-4 shrink-0 text-slate-600" /><span><strong className="text-slate-900">Entretien</strong> avec l'équipe pour faire connaissance.</span></li>
+          </ol>
+          <Link to={`/careers/${slug}`} className="mt-8 inline-block"><Button variant="secondary">Voir les autres postes</Button></Link>
         </Card>
       </CareersShell>
     )
@@ -116,7 +162,7 @@ export function JobPage() {
           {opening.experience && <Badge>{opening.experience}</Badge>}
         </div>
         <div className="mt-3"><OpeningMeta o={opening} /></div>
-        <p className="mt-2 text-xs text-slate-400">Réf. {opening.code} · publiée le {formatDate(opening.created_at)}</p>
+        <p className="mt-2 text-xs text-slate-500">Réf. {opening.code} · publiée le {formatDate(opening.created_at)}</p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-5">
@@ -134,8 +180,14 @@ export function JobPage() {
         <section className="lg:col-span-2" aria-labelledby="apply-heading">
           <Card className="p-6 lg:sticky lg:top-6">
             <h2 id="apply-heading" className="text-lg font-semibold">Postuler à ce poste</h2>
-            <form onSubmit={onSubmit} className="mt-4 space-y-4">
+            <form ref={draft.ref} onSubmit={onSubmit} className="mt-4 space-y-4" id="postuler">
+              <DraftNotice restoredAt={draft.restoredAt} onDiscard={draft.clear} />
               {(formError || apply.error) && <Alert>{formError ?? apply.error!.message}</Alert>}
+              {/* Pot de miel anti-robot : invisible et ignoré par les lecteurs d'écran. */}
+              <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+                <label htmlFor="website">Site web</label>
+                <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" data-no-draft />
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Prénom *" htmlFor="first_name"><Input id="first_name" name="first_name" autoComplete="given-name" required maxLength={100} /></Field>
                 <Field label="Nom *" htmlFor="last_name"><Input id="last_name" name="last_name" autoComplete="family-name" required maxLength={100} /></Field>
@@ -159,10 +211,12 @@ export function JobPage() {
 
               <div className="rounded-lg bg-slate-50 p-3">
                 <Checkbox
+                  id="consent"
                   name="consent"
                   required
-                  label={<span className="text-xs text-slate-600">J'accepte que {company.name} conserve et traite mes données personnelles pour étudier ma candidature.</span>}
+                  label={<span className="text-xs text-slate-600">J'accepte que {company.name} conserve et traite mes données personnelles pour étudier ma candidature (<Link to="/privacy" className="underline">politique de confidentialité</Link>).</span>}
                 />
+                <FieldError id="consent" />
               </div>
 
               <Button type="submit" className="w-full" loading={apply.isPending}>Envoyer ma candidature</Button>
@@ -170,8 +224,22 @@ export function JobPage() {
           </Card>
         </section>
       </div>
+
+      {/* Mobile : un seul appel à l'action, toujours visible, qui mène au formulaire. */}
+      <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white p-3 transition-transform lg:hidden ${formInView ? 'translate-y-full' : ''}`} inert={formInView}>
+        <a href="#postuler" className="flex h-11 w-full items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700">
+          Postuler à ce poste
+        </a>
+      </div>
+      <div className="h-16 lg:hidden" aria-hidden />
     </CareersShell>
   )
+}
+
+/** Première phrase utile de la description, pour les aperçus et moteurs de recherche. */
+function summarize(text: string) {
+  const t = text.replace(/\s+/g, ' ').trim()
+  return t.length > 160 ? `${t.slice(0, 157).replace(/\s+\S*$/, '')}…` : t
 }
 
 function FilePick({ label, file, onPick, onClear }: { label: string; file: File | null; onPick: (e: React.ChangeEvent<HTMLInputElement>) => void; onClear: () => void }) {
@@ -180,7 +248,7 @@ function FilePick({ label, file, onPick, onClear }: { label: string; file: File 
       <p className="mb-1.5 text-sm font-medium text-slate-700">{label}</p>
       {file ? (
         <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2">
-          <FileText className="size-5 text-brand-600" />
+          <FileText className="size-5 text-brand-700" />
           <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
           <button type="button" onClick={onClear} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label={`Retirer : ${label}`}><X className="size-4" /></button>
         </div>

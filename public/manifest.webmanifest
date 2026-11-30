@@ -1,0 +1,14 @@
+{
+  "name": "Profiler — Suivi des candidatures",
+  "short_name": "Profiler",
+  "lang": "fr",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#F5F6F7",
+  "theme_color": "#333D46",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

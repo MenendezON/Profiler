@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { formatDate, unwrap } from '@/lib/utils'
 import type { Json, Tables } from '@/lib/database.types'
 import { QUESTION_TYPES, questionHasOptions, questionTypeLabel, type QuestionType } from '@/lib/constants'
-import { Alert, Badge, Button, Card, Checkbox, Dialog, EmptyState, Field, Input, PageHeader, Select, Spinner, Textarea } from '@/components/ui'
+import { Alert, Badge, Button, Card, Checkbox, Dialog, EmptyState, Field, Input, PageHeader, PageSkeleton, Select, SkeletonRows, Textarea } from '@/components/ui'
 import { BackTo } from './LocationsPages'
 import { Can, useRole } from '@/lib/auth'
 
@@ -20,7 +20,7 @@ export function ScreeningTemplatesListPage() {
   const qc = useQueryClient()
   const [creating, setCreating] = useState(false)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: KEY,
     queryFn: async () =>
       unwrap(await supabase.from('screening_templates').select('*, questions(count), openings(count)').order('name')),
@@ -57,10 +57,10 @@ export function ScreeningTemplatesListPage() {
         description="Modèles de questions pour vos candidatures. Associez-en un à une offre pour poser des questions supplémentaires aux candidats."
         actions={<Can edit>{addButton}</Can>}
       />
-      {(error || remove.error) && <Alert>{(error ?? remove.error)!.message}</Alert>}
+      {(error || remove.error) && <Alert onRetry={error ? () => refetch() : undefined}>{(error ?? remove.error)!.message}</Alert>}
       <Card>
         {isLoading ? (
-          <div className="p-6"><Spinner /></div>
+          <SkeletonRows />
         ) : !data?.length ? (
           <EmptyState
             icon={<ClipboardList className="size-5" />}
@@ -181,7 +181,7 @@ export function ScreeningTemplateDetailPage() {
     onSuccess: refresh,
   })
 
-  if (isLoading) return <Spinner />
+  if (isLoading) return <PageSkeleton />
   if (error || !data) return <Alert>{error?.message ?? 'Questionnaire introuvable'}</Alert>
 
   const mutationError = rename.error ?? removeTemplate.error ?? removeQuestion.error ?? move.error
@@ -225,7 +225,7 @@ export function ScreeningTemplateDetailPage() {
                 <li key={q.id} className="flex items-start gap-3 px-5 py-3">
                   <div className={canEdit ? 'flex flex-col' : 'hidden'}>
                     <button
-                      className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                      className="rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
                       disabled={i === 0 || move.isPending}
                       onClick={() => move.mutate({ index: i, dir: -1 })}
                       aria-label="Monter"
@@ -233,7 +233,7 @@ export function ScreeningTemplateDetailPage() {
                       <ArrowUp className="size-3.5" />
                     </button>
                     <button
-                      className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                      className="rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
                       disabled={i === questions.length - 1 || move.isPending}
                       onClick={() => move.mutate({ index: i, dir: 1 })}
                       aria-label="Descendre"
@@ -485,11 +485,11 @@ function PreviewControl({ q }: { q: Question }) {
     case 'yes_no':
       return <div className="flex gap-4 text-xs text-slate-600"><span>○ Oui</span><span>○ Non</span></div>
     case 'dropdown':
-      return <div className="flex h-8 items-center rounded-md border border-slate-200 bg-slate-50 px-2 text-xs text-slate-400">— Choisir ({q.options.length} réponses) —</div>
+      return <div className="flex h-8 items-center rounded-md border border-slate-200 bg-slate-50 px-2 text-xs text-slate-500">— Choisir ({q.options.length} réponses) —</div>
     case 'multiple_choice':
       return <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">{q.options.map((o) => <span key={o}>☐ {o}</span>)}</div>
     case 'file':
-      return <div className="flex h-8 items-center rounded-md border border-dashed border-slate-300 px-2 text-xs text-slate-400">Choisir un fichier…</div>
+      return <div className="flex h-8 items-center rounded-md border border-dashed border-slate-300 px-2 text-xs text-slate-500">Choisir un fichier…</div>
     default:
       return <div className="h-8 rounded-md border border-slate-200 bg-slate-50" />
   }

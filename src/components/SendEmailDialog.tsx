@@ -114,7 +114,7 @@ export function SendEmailDialog({ recipient, kind, extraVars, onClose, title = '
               <div className="flex rounded-lg bg-slate-100 p-1">
                 {['fr', 'en'].map((l) => (
                   <button key={l} type="button" onClick={() => { setLanguage(l); saveLang(l) }}
-                    className={cn('rounded-md px-3 py-1 text-sm font-medium', language === l ? 'bg-white shadow-sm' : 'text-slate-500')}>
+                    className={cn('rounded-md px-3 py-1 text-sm font-medium', language === l ? 'bg-white' : 'text-slate-500')}>
                     {l.toUpperCase()}
                   </button>
                 ))}
@@ -126,8 +126,8 @@ export function SendEmailDialog({ recipient, kind, extraVars, onClose, title = '
           <Field label="Message" htmlFor="mail-body" hint="Vous pouvez ajuster le texte avant de l'ouvrir dans votre messagerie.">
             <Textarea id="mail-body" rows={12} value={body} onChange={(e) => setBody(e.target.value)} />
           </Field>
-          <p className="text-xs text-slate-400">
-            Gérez les modèles dans <Link to="/settings/email-templates" className="text-brand-600 hover:underline">Paramètres → Modèles d'e-mail</Link>.
+          <p className="text-xs text-slate-500">
+            Gérez les modèles dans <Link to="/settings/email-templates" className="text-brand-700 hover:underline">Paramètres → Modèles d'e-mail</Link>.
           </p>
         </div>
       )}

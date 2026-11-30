@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, ClipboardList, ExternalLink, FolderOpen, Gauge, Globe, MapPin, Paperclip, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react'
+import { Briefcase, Building2, ClipboardList, ExternalLink, FolderOpen, Gauge, Globe, MapPin, Paperclip, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn, formatDate, unwrap } from '@/lib/utils'
 import { Constants, type Enums } from '@/lib/database.types'
 import { OPENING_STATUS, STAGE_LABELS, questionTypeLabel } from '@/lib/constants'
-import { Alert, Avatar, Badge, Button, Card, EmptyState, PageHeader, Spinner, Stars } from '@/components/ui'
+import { Alert, Avatar, Badge, Button, Card, EmptyState, ErrorState, PageHeader, PageSkeleton, SkeletonRows, Stars } from '@/components/ui'
 import { STAGE_TONES, initials, type Stage } from '@/lib/applications'
 import { CandidateDrawer } from '../applications/CandidateDrawer'
 import { TalentPoolPicker } from '@/components/MoveToOpening'
+import { notify } from '@/components/Toaster'
 import { BackTo } from '../settings/LocationsPages'
 import { CopyField } from '@/components/CopyField'
 import { Can, useProfile, useRole } from '@/lib/auth'
@@ -52,7 +53,7 @@ export function OpeningDetailPage() {
     queryFn: async () => new Set(unwrap(await supabase.from('applications').select('applicant_id').eq('stage', 'talentpool')).map((r) => r.applicant_id)).size,
   })
 
-  const { data: o, isLoading, error } = useQuery({
+  const { data: o, isLoading, error, refetch } = useQuery({
     queryKey: key,
     queryFn: async () =>
       unwrap(
@@ -81,7 +82,11 @@ export function OpeningDetailPage() {
 
   const setStatus = useMutation({
     mutationFn: async (status: Enums<'opening_status'>) => unwrap(await supabase.from('openings').update({ status }).eq('id', id!)),
-    onSuccess: invalidateLists,
+    onSuccess: (_d, status) => {
+      invalidateLists()
+      if (status === 'published') notify({ tone: 'celebrate', title: 'Offre publiée !', description: 'Elle est en ligne sur votre page carrières. Partagez son lien pour recevoir vos premières candidatures.' })
+      else notify({ title: `Statut mis à jour : ${OPENING_STATUS[status]?.label ?? status}` })
+    },
   })
 
   const remove = useMutation({
@@ -89,8 +94,9 @@ export function OpeningDetailPage() {
     onSuccess: () => { invalidateLists(); navigate('/openings') },
   })
 
-  if (isLoading) return <Spinner />
-  if (error || !o) return <Alert>{error?.message ?? 'Offre introuvable'}</Alert>
+  if (isLoading) return <PageSkeleton />
+  if (error) return <Card><ErrorState message={error.message} onRetry={() => refetch()} action={<Link to="/openings"><Button variant="ghost">Toutes les offres</Button></Link>} /></Card>
+  if (!o) return <Card><EmptyState icon={<Briefcase className="size-5" />} title="Offre introuvable" description="Elle a peut-être été supprimée, ou le lien est incorrect." action={<Link to="/openings"><Button variant="secondary">Voir toutes les offres</Button></Link>} /></Card>
 
   const counts = Object.fromEntries((pipeline.data ?? []).map((r) => [r.stage, r.total ?? 0])) as Partial<Record<Enums<'applicant_stage'>, number>>
   const totalApplicants = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0)
@@ -144,11 +150,11 @@ export function OpeningDetailPage() {
       {(setStatus.error || remove.error) && <div className="mb-4"><Alert>{(setStatus.error ?? remove.error)!.message}</Alert></div>}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card className="p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold">Suivi des candidatures</h2>
-              <Link to={`/applications?opening=${o.id}&stage=all`} className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline">
+              <Link to={`/applications?opening=${o.id}&stage=all`} className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline">
                 Voir dans Candidatures <ExternalLink className="size-3" />
               </Link>
             </div>
@@ -174,14 +180,14 @@ export function OpeningDetailPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
               <h2 className="text-sm font-semibold">
                 Candidats{stageFilter !== 'all' && <> · {STAGE_LABELS[stageFilter]}</>}
-                <span className="ml-1.5 font-normal text-slate-400">{visible.length}</span>
+                <span className="ml-1.5 font-normal text-slate-500">{visible.length}</span>
               </h2>
               <div className="flex items-center gap-2">
                 {stageFilter !== 'all' && <Button size="sm" variant="ghost" onClick={() => setStageFilter('all')}>Tout afficher</Button>}
                 <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium" role="group" aria-label="Trier les candidats">
                   {(['score', 'recent'] as const).map((k) => (
                     <button key={k} onClick={() => setSort(k)} aria-pressed={sort === k}
-                      className={cn('rounded-md px-2.5 py-1', sort === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800')}>
+                      className={cn('rounded-md px-2.5 py-1', sort === k ? 'bg-white text-slate-900' : 'text-slate-500 hover:text-slate-800')}>
                       {k === 'score' ? 'Meilleure note' : 'Plus récents'}
                     </button>
                   ))}
@@ -192,7 +198,7 @@ export function OpeningDetailPage() {
               </div>
             </div>
             {candidates.isLoading ? (
-              <div className="p-5"><Spinner /></div>
+              <SkeletonRows />
             ) : !visible.length ? (
               <EmptyState
                 icon={<Users className="size-5" />}
@@ -214,14 +220,14 @@ export function OpeningDetailPage() {
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
                           <span className="truncate">{c.full_name}</span>
-                          {c.resume_path && <Paperclip className="size-3 shrink-0 text-slate-400" aria-label="CV joint" />}
+                          {c.resume_path && <Paperclip className="size-3 shrink-0 text-slate-500" aria-label="CV joint" />}
                         </p>
                         <p className="truncate text-xs text-slate-500">{c.email}{c.city ? ` · ${c.city}` : ''}</p>
                       </div>
                       <ScoreBadge score={c.score} knockout={c.knockout} className="w-28 shrink-0" />
                       <span className="hidden sm:block"><Stars value={c.rating ?? 0} /></span>
                       <span className="flex w-24 shrink-0"><Badge tone={STAGE_TONES[c.stage!]}>{STAGE_LABELS[c.stage!]}</Badge></span>
-                      <span className="hidden w-24 text-right text-xs text-slate-400 md:block">{formatDate(c.created_at!)}</span>
+                      <span className="hidden w-24 text-right text-xs text-slate-500 md:block">{formatDate(c.created_at!)}</span>
                     </button>
                   </li>
                 ))}
@@ -234,7 +240,7 @@ export function OpeningDetailPage() {
             {o.description.trim() ? (
               <div className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{o.description}</div>
             ) : (
-              <p className="mt-3 text-sm text-slate-400">Pas encore de description.</p>
+              <p className="mt-3 text-sm text-slate-500">Pas encore de description.</p>
             )}
           </Card>
         </div>
@@ -242,7 +248,7 @@ export function OpeningDetailPage() {
         <div className="space-y-6">
           <Card className="p-5">
             <div className="flex items-start gap-3">
-              <span className="rounded-lg bg-brand-50 p-2 text-brand-600"><Gauge className="size-5" /></span>
+              <span className="rounded-lg bg-brand-50 p-2 text-brand-700"><Gauge className="size-5" /></span>
               <div className="min-w-0 flex-1">
                 <h2 className="text-sm font-semibold">Notation des candidats</h2>
                 {hasCriteria ? (
@@ -278,13 +284,13 @@ export function OpeningDetailPage() {
               </>
             )}
             <Can edit>
-              <Link to="edit" className="mt-4 inline-block text-xs font-medium text-brand-600 hover:underline">{hasCriteria ? 'Modifier les critères' : 'Définir les critères de notation'}</Link>
+              <Link to="edit" className="mt-4 inline-block text-xs font-medium text-brand-700 hover:underline">{hasCriteria ? 'Modifier les critères' : 'Définir les critères de notation'}</Link>
             </Can>
           </Card>
 
           <Card className="p-5">
             <div className="flex items-start gap-3">
-              <span className="rounded-lg bg-brand-50 p-2 text-brand-600"><FolderOpen className="size-5" /></span>
+              <span className="rounded-lg bg-brand-50 p-2 text-brand-700"><FolderOpen className="size-5" /></span>
               <div className="flex-1">
                 <h2 className="text-sm font-semibold">Vivier de talents</h2>
                 <p className="mt-0.5 text-sm text-slate-600">
@@ -335,7 +341,7 @@ export function OpeningDetailPage() {
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold">Questionnaire</h2>
               {o.template && (
-                <Link to={`/settings/screening-templates/${o.template.id}`} className="text-xs font-medium text-brand-600 hover:underline">Modifier</Link>
+                <Link to={`/settings/screening-templates/${o.template.id}`} className="text-xs font-medium text-brand-700 hover:underline">Modifier</Link>
               )}
             </div>
             {!o.template ? (
@@ -346,12 +352,12 @@ export function OpeningDetailPage() {
                 <ol className="mt-3 space-y-2">
                   {questions.map((q, i) => (
                     <li key={q.id} className="text-sm">
-                      <span className="text-slate-400">{i + 1}.</span> {q.title}
+                      <span className="text-slate-500">{i + 1}.</span> {q.title}
                       {q.required && <span className="text-red-500"> *</span>}
-                      <span className="ml-1 text-xs text-slate-400">({questionTypeLabel(q.type)}{q.ideal_answer != null ? ', notée' : ''}{q.knockout ? ', éliminatoire' : ''})</span>
+                      <span className="ml-1 text-xs text-slate-500">({questionTypeLabel(q.type)}{q.ideal_answer != null ? ', notée' : ''}{q.knockout ? ', éliminatoire' : ''})</span>
                     </li>
                   ))}
-                  {!questions.length && <li className="text-sm text-slate-400">Ce questionnaire n'a pas encore de question.</li>}
+                  {!questions.length && <li className="text-sm text-slate-500">Ce questionnaire n'a pas encore de question.</li>}
                 </ol>
               </>
             )}

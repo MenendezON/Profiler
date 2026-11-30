@@ -27,7 +27,7 @@ export function InterviewItem({ row, compact }: { row: InterviewRow; compact?: b
     <div className={cn('flex gap-4 px-4 py-3', row.status === 'cancelled' && 'opacity-60')}>
       <div className="w-[4.5rem] shrink-0 text-center">
         <p className={cn('whitespace-nowrap text-sm font-semibold tabular-nums', row.status === 'cancelled' && 'line-through')}>{formatTime(row.scheduled_at!)}</p>
-        <p className="text-xs text-slate-400">{row.duration_minutes} min</p>
+        <p className="text-xs text-slate-500">{row.duration_minutes} min</p>
       </div>
       <div className="min-w-0 flex-1">
         {compact ? (
@@ -70,7 +70,7 @@ export function InterviewItem({ row, compact }: { row: InterviewRow; compact?: b
             <MoreHorizontal className="size-4" />
           </button>
           {menu && (
-            <div className="absolute right-0 top-8 z-20 w-52 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg" onMouseLeave={() => setMenu(false)}>
+            <div className="absolute right-0 top-8 z-20 w-52 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm" onMouseLeave={() => setMenu(false)}>
               {row.status === 'scheduled' && (
                 <>
                   {canEdit && <MenuButton icon={Mail} onClick={() => { setMenu(false); setDialog('email') }}>Envoyer l'invitation</MenuButton>}

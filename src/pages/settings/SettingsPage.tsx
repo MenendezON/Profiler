@@ -34,9 +34,9 @@ export function SettingsPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sections.map(({ to, title, description, icon: Icon, ready }) => {
           const body = (
-            <Card className={ready ? 'h-full p-5 transition-shadow hover:shadow-md' : 'h-full p-5 opacity-60'}>
+            <Card className={ready ? 'h-full p-5 transition-colors hover:border-brand-300' : 'h-full p-5 opacity-60'}>
               <div className="flex items-start justify-between">
-                <div className="rounded-lg bg-brand-50 p-2.5 text-brand-600"><Icon className="size-5" /></div>
+                <div className="rounded-lg bg-brand-50 p-2.5 text-brand-700"><Icon className="size-5" /></div>
                 {!ready && <Badge>Bientôt</Badge>}
               </div>
               <h2 className="mt-4 font-semibold text-slate-900">{title}</h2>

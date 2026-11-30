@@ -7,7 +7,7 @@ import { cn, formatDate, unwrap } from '@/lib/utils'
 import { Constants } from '@/lib/database.types'
 import { STAGE_LABELS } from '@/lib/constants'
 import { ACTIVE_STAGES, STAGE_TONES, initials, invalidateApplications, useMoveStage, type Stage } from '@/lib/applications'
-import { Alert, Avatar, Badge, Button, Card, EmptyState, Input, PageHeader, Select, Spinner, Stars } from '@/components/ui'
+import { Alert, Avatar, Badge, Button, Card, EmptyState, Input, PageHeader, Select, SkeletonRows, Stars } from '@/components/ui'
 import { CandidateDrawer } from './CandidateDrawer'
 import { MoveToOpeningDialog } from '@/components/MoveToOpening'
 import { ScoreBadge } from '@/components/Score'
@@ -157,11 +157,11 @@ export function ApplicationsPage() {
             onClick={() => update({ stage: t === 'active' ? null : t })}
             className={cn(
               'shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-              stage === t ? 'bg-brand-600 text-white shadow-sm' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-slate-900',
+              stage === t ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-slate-900',
             )}
           >
             {t === 'active' ? 'En cours' : t === 'all' ? 'Toutes' : STAGE_LABELS[t]}
-            <span className={cn('ml-1.5 text-xs tabular-nums', stage === t ? 'text-brand-100' : 'text-slate-400')}>{countOf(t)}</span>
+            <span className={cn('ml-1.5 text-xs tabular-nums', stage === t ? 'text-brand-100' : 'text-slate-500')}>{countOf(t)}</span>
           </button>
         ))}
       </nav>
@@ -169,7 +169,7 @@ export function ApplicationsPage() {
       {/* filters */}
       <div className="mb-4 flex flex-wrap gap-2 [&>select]:w-auto">
         <div className="relative min-w-64 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un nom, e-mail, ville ou poste" className="pl-9" aria-label="Rechercher une candidature" />
         </div>
         <Select value={opening} onChange={(e) => update({ opening: e.target.value })} aria-label="Offre" className="max-w-72">
@@ -206,11 +206,11 @@ export function ApplicationsPage() {
         )}
       </div>
 
-      {(list.error || move.error || rate.error) && <div className="mb-4"><Alert>{(list.error ?? move.error ?? rate.error)!.message}</Alert></div>}
+      {(list.error || move.error || rate.error) && <div className="mb-4"><Alert onRetry={list.error ? () => list.refetch() : undefined}>{(list.error ?? move.error ?? rate.error)!.message}</Alert></div>}
 
       {/* bulk bar */}
       {selected.size > 0 && (
-        <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg">
+        <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white">
           <span className="font-medium">{selected.size} sélectionné{selected.size > 1 ? 's' : ''}</span>
           <span className="mx-1 text-slate-500">·</span>
           <span className="text-slate-300">Passer à</span>
@@ -239,13 +239,25 @@ export function ApplicationsPage() {
 
       <Card>
         {list.isLoading ? (
-          <div className="p-6"><Spinner /></div>
+          <SkeletonRows />
         ) : !rows.length ? (
           <EmptyState
             icon={<Users className="size-5" />}
-            title={filtersActive ? 'Aucun candidat ne correspond à ces filtres' : 'Aucun candidat pour le moment'}
-            description={filtersActive ? 'Retirez un filtre ou essayez une autre recherche.' : 'Ajoutez un candidat manuellement, ou partagez une offre pour recevoir des candidatures.'}
-            action={!filtersActive && canEdit ? <Link to="/applications/new"><Button size="sm"><Plus className="size-4" />Ajouter un candidat</Button></Link> : undefined}
+            title={q ? `Aucun résultat pour « ${q} »` : filtersActive ? 'Aucun candidat ne correspond à ces filtres' : 'Aucun candidat pour le moment'}
+            description={q
+              ? `Vérifiez l'orthographe ou cherchez un seul mot (nom, ville, e-mail)${stage !== 'all' ? ', ou élargissez la recherche à toutes les étapes' : ''}.`
+              : filtersActive ? 'Retirez un filtre pour voir plus de candidats.' : 'Ajoutez un candidat manuellement, ou partagez une offre pour recevoir des candidatures.'}
+            action={filtersActive ? (
+              <div className="flex flex-wrap justify-center gap-2">
+                {q.trim().includes(' ') && (
+                  <Button size="sm" variant="secondary" onClick={() => { const w = q.trim().split(/\s+/)[0]; setSearch(w); update({ q: w }) }}>
+                    Chercher « {q.trim().split(/\s+/)[0]} »
+                  </Button>
+                )}
+                {q && stage !== 'all' && <Button size="sm" variant="secondary" onClick={() => update({ stage: 'all' })}>Chercher dans toutes les étapes</Button>}
+                <Button size="sm" variant="ghost" onClick={() => { setSearch(''); update({ opening: null, domain: null, subdomain: null, rating: null, score: null, ko: null, q: null }) }}>Effacer les filtres</Button>
+              </div>
+            ) : canEdit ? <Link to="/applications/new"><Button size="sm"><Plus className="size-4" />Ajouter un candidat</Button></Link> : undefined}
           />
         ) : (
           <div className={cn('overflow-x-auto transition-opacity', list.isFetching && 'opacity-60')}>
@@ -285,7 +297,7 @@ export function ApplicationsPage() {
                         <div className="min-w-0 max-w-56">
                           <p className="flex items-center gap-1.5 font-medium text-slate-900">
                             <span className="truncate">{r.full_name}</span>
-                            {r.resume_path && <Paperclip className="size-3 shrink-0 text-slate-400" aria-label="CV joint" />}
+                            {r.resume_path && <Paperclip className="size-3 shrink-0 text-slate-500" aria-label="CV joint" />}
                           </p>
                           <p className="truncate text-xs text-slate-500">{r.email}{r.city ? ` · ${r.city}` : ''}</p>
                         </div>
@@ -295,14 +307,14 @@ export function ApplicationsPage() {
                       {r.opening_id ? (
                         <>
                           <p className="max-w-52 truncate text-slate-800">{r.opening_title}</p>
-                          <p className="max-w-52 truncate text-xs text-slate-400" title={domainLabel({ domain: r.domain ?? '', subdomain: r.subdomain ?? '' })}>
+                          <p className="max-w-52 truncate text-xs text-slate-500" title={domainLabel({ domain: r.domain ?? '', subdomain: r.subdomain ?? '' })}>
                             <span className="font-mono">{r.opening_code}</span>{r.domain && <> · {r.subdomain || r.domain}</>}
                           </p>
                         </>
                       ) : (
                         <>
-                          <p className="text-slate-400">Aucune offre</p>
-                          {r.domain && <p className="max-w-52 truncate text-xs text-slate-400">{r.subdomain || r.domain}</p>}
+                          <p className="text-slate-500">Aucune offre</p>
+                          {r.domain && <p className="max-w-52 truncate text-xs text-slate-500">{r.subdomain || r.domain}</p>}
                         </>
                       )}
                     </td>

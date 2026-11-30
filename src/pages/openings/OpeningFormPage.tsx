@@ -1,13 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useFormDraft } from '@/lib/drafts'
+import { DraftNotice } from '@/components/DraftNotice'
+import { notify } from '@/components/Toaster'
 import { supabase } from '@/lib/supabase'
 import { unwrap } from '@/lib/utils'
 import { Constants, type Enums, type TablesInsert } from '@/lib/database.types'
 import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, OPENING_STATUS } from '@/lib/constants'
 import { DomainPicker } from '@/components/DomainPicker'
 import type { DomainValue } from '@/lib/domains'
-import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, Select, Spinner, Textarea } from '@/components/ui'
+import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, PageSkeleton, Select, Textarea } from '@/components/ui'
 import { BackTo } from '../settings/LocationsPages'
 import { OPENINGS_KEY } from './OpeningsListPage'
 import { TagInput } from '@/components/TagInput'
@@ -39,6 +42,7 @@ export function OpeningFormPage() {
   const [preferred, setPreferred] = useState<string[]>([])
   const [cities, setCities] = useState<string[]>([])
   const [domain, setDomain] = useState<DomainValue>({ domain: '', subdomain: '' })
+  const draft = useFormDraft(`opening:${id ?? 'new'}`)
 
   const existing = useQuery({
     queryKey: [...OPENINGS_KEY, 'one', id],
@@ -63,6 +67,10 @@ export function OpeningFormPage() {
       qc.invalidateQueries({ queryKey: OPENINGS_KEY })
       qc.invalidateQueries({ queryKey: ['opening-status-counts'] })
       qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      draft.clear()
+      notify(isEdit
+        ? { title: 'Modifications enregistrées', description: "L'offre est à jour." }
+        : { tone: 'celebrate', title: 'Offre créée, bien joué !', description: 'Prochaine étape : publiez-la pour recevoir des candidatures sur votre page carrières.' })
       navigate(`/openings/${row.id}`)
     },
   })
@@ -92,7 +100,7 @@ export function OpeningFormPage() {
     })
   }
 
-  if (options.isLoading || (isEdit && existing.isLoading)) return <Spinner />
+  if (options.isLoading || (isEdit && existing.isLoading)) return <PageSkeleton />
   const o = existing.data
   const { locations = [], departments = [], templates = [] } = options.data ?? {}
   const loadError = options.error ?? existing.error
@@ -102,8 +110,9 @@ export function OpeningFormPage() {
       <BackTo to={isEdit ? `/openings/${id}` : '/openings'} label={isEdit ? "L'offre" : "Offres d'emploi"} />
       <PageHeader title={isEdit ? `Modifier « ${o?.title ?? "l'offre"} »` : "Nouvelle offre d'emploi"} />
 
-      <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-3">
+      <form ref={draft.ref} onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <DraftNotice restoredAt={draft.restoredAt} onDiscard={draft.clear} />
           {(save.error || loadError) && <Alert>{(save.error ?? loadError)!.message}</Alert>}
 
           <Card className="space-y-4 p-6">
@@ -224,7 +233,7 @@ export function OpeningFormPage() {
                 ))}
               </Select>
             </Field>
-            <Link to="/settings/screening-templates" className="text-xs font-medium text-brand-600 hover:underline">Gérer les questionnaires</Link>
+            <Link to="/settings/screening-templates" className="text-xs font-medium text-brand-700 hover:underline">Gérer les questionnaires</Link>
           </Card>
 
           <div className="flex gap-2">
@@ -245,5 +254,5 @@ function withCurrent(list: string[], current?: string | null) {
 }
 
 function EmptyHint({ to, label }: { to: string; label: string }) {
-  return <Link to={to} className="text-xs font-medium text-brand-600 hover:underline">{label}</Link>
+  return <Link to={to} className="text-xs font-medium text-brand-700 hover:underline">{label}</Link>
 }

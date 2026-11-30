@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { cn, unwrap } from '@/lib/utils'
 import { useProfile } from '@/lib/auth'
 import { formatDay } from '@/lib/interviews'
-import { Alert, Card, Checkbox, EmptyState, PageHeader, Spinner } from '@/components/ui'
+import { Alert, Card, Checkbox, EmptyState, PageHeader, SkeletonRows } from '@/components/ui'
 import { InterviewItem } from '@/components/interviews/InterviewItem'
 import type { InterviewRow } from '@/components/interviews/InterviewDialogs'
 
@@ -85,11 +85,11 @@ export function InterviewsPage() {
             key={id}
             onClick={() => set('tab', id === 'upcoming' ? null : id)}
             className={cn(
-              'flex items-center gap-3 rounded-xl border bg-white p-4 text-left shadow-sm transition-colors',
+              'flex items-center gap-3 rounded-lg border bg-white p-4 text-left transition-colors',
               tab === id ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-200 hover:border-slate-300',
             )}
           >
-            <span className={cn('rounded-lg p-2', id === 'feedback' && (counts.data?.feedback ?? 0) > 0 ? 'bg-amber-50 text-amber-600' : 'bg-brand-50 text-brand-600')}>
+            <span className={cn('rounded-lg p-2', id === 'feedback' && (counts.data?.feedback ?? 0) > 0 ? 'bg-amber-50 text-amber-600' : 'bg-brand-50 text-brand-700')}>
               <Icon className="size-5" />
             </span>
             <span>
@@ -105,10 +105,10 @@ export function InterviewsPage() {
         <Checkbox checked={onlyMine} onChange={(e) => set('mine', e.target.checked ? '1' : null)} label="Seulement mes entretiens" />
       </div>
 
-      {list.error && <Alert>{list.error.message}</Alert>}
+      {list.error && <Alert onRetry={() => list.refetch()}>{list.error.message}</Alert>}
 
       {list.isLoading ? (
-        <Card className="p-6"><Spinner /></Card>
+        <Card><SkeletonRows /></Card>
       ) : !rows.length ? (
         <Card><EmptyState icon={<CalendarDays className="size-5" />} title="Rien à afficher" description={current.empty} /></Card>
       ) : (

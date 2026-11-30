@@ -14,7 +14,7 @@ import {
   RESUME_ACCEPT, STAGE_TONES, deleteApplicantFiles, initials, invalidateApplications, signedFileUrl,
   uploadApplicantFile, validateResume, type Stage,
 } from '@/lib/applications'
-import { Alert, Avatar, Badge, Button, Dialog, Field, Input, Spinner, Stars, Textarea } from '@/components/ui'
+import { Alert, Avatar, Badge, Button, Dialog, Field, Input, SkeletonRows, Stars, Textarea } from '@/components/ui'
 import { ScheduleInterviewDialog } from '@/components/interviews/InterviewDialogs'
 import { InterviewItem } from '@/components/interviews/InterviewItem'
 import { ActivityItem } from '@/components/ActivityTimeline'
@@ -131,7 +131,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
   return (
     <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Candidat">
       <div className="absolute inset-0 bg-slate-900/30" onClick={onClose} />
-      <aside className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col bg-white shadow-2xl">
+      <aside className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col border-l border-slate-200 bg-white">
         {/* header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <div className="flex items-center gap-1">
@@ -145,7 +145,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
               <MoreHorizontal className="size-5" />
             </button>}
             {menu && app && (
-              <div className="absolute right-8 top-9 z-10 w-56 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg" onMouseLeave={() => setMenu(false)}>
+              <div className="absolute right-8 top-9 z-10 w-56 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-sm" onMouseLeave={() => setMenu(false)}>
                 <MenuItem icon={Pencil} onClick={() => { setMenu(false); setDialog('edit') }}>Modifier le profil</MenuItem>
                 <MenuItem icon={Repeat} onClick={() => { setMenu(false); setDialog('move') }}>{app.stage === 'talentpool' ? 'Déplacer vers une offre' : 'Déplacer vers une autre offre'}</MenuItem>
                 {app.stage !== 'talentpool' && <MenuItem icon={FolderOpen} onClick={() => { setMenu(false); patchApp.mutate({ stage: 'talentpool' }) }}>Placer dans le vivier</MenuItem>}
@@ -174,7 +174,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {isLoading && <div className="p-6"><Spinner /></div>}
+          {isLoading && <SkeletonRows />}
           {err && <div className="p-5 pb-0"><Alert>{err.message}</Alert></div>}
 
           {app && a && (
@@ -186,7 +186,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                   <h2 className="text-xl font-semibold text-slate-900">{a.first_name} {a.last_name}</h2>
                   <p className="mt-0.5 text-sm text-slate-500">
                     {app.opening ? (
-                      <Link to={`/openings/${app.opening.id}`} className="hover:text-brand-600 hover:underline">
+                      <Link to={`/openings/${app.opening.id}`} className="hover:text-brand-700 hover:underline">
                         {app.opening.code} · {app.opening.title}
                       </Link>
                     ) : 'Aucune offre'}
@@ -234,14 +234,14 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
               </div>
 
               {/* contact */}
-              <dl className="grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
+              <div className="grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
                 <Info icon={Mail}><a href={`mailto:${a.email}`} className="text-brand-700 hover:underline">{a.email}</a></Info>
                 <Info icon={Phone}>{a.phone ? <a href={`tel:${a.phone}`} className="hover:underline">{a.phone}</a> : '—'}</Info>
                 <Info icon={MapPin}>{a.city || '—'}</Info>
                 <Info icon={Briefcase}>{a.experience} an{a.experience > 1 ? 's' : ''} d'expérience</Info>
                 <Info icon={Calendar}>Candidature du {formatDate(app.created_at)}</Info>
                 <Info icon={FolderOpen}>{domainLabel(a.domain ? a : { domain: '', subdomain: '' }) || 'Domaine non renseigné'}</Info>
-              </dl>
+              </div>
 
               {/* match score */}
               {app.opening_id && (
@@ -270,7 +270,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                 />
                 {a.resume_path ? (
                   <div className="flex items-center gap-3 rounded-lg border border-slate-200 p-3">
-                    <FileText className="size-8 text-brand-600" />
+                    <FileText className="size-8 text-brand-700" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{a.resume_path.split('/').pop()}</p>
                       <p className="text-xs text-slate-500">Fichier privé — les liens expirent après 10 minutes</p>
@@ -280,7 +280,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                     {canEdit && <button onClick={() => fileInput.current?.click()} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100" title="Remplacer"><Upload className="size-4" /></button>}
                   </div>
                 ) : !canEdit ? (
-                  <p className="text-sm text-slate-400">Aucun CV.</p>
+                  <p className="text-sm text-slate-500">Aucun CV.</p>
                 ) : (
                   <Button variant="secondary" size="sm" loading={replaceCv.isPending} onClick={() => fileInput.current?.click()}>
                     <Upload className="size-4" />Ajouter un CV
@@ -311,9 +311,9 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                       const v = answers[q.id]
                       return (
                         <div key={q.id}>
-                          <dt className="text-slate-500">{q.title} <span className="text-xs text-slate-400">({questionTypeLabel(q.type)})</span></dt>
+                          <dt className="text-slate-500">{q.title} <span className="text-xs text-slate-500">({questionTypeLabel(q.type)})</span></dt>
                           <dd className="mt-0.5 font-medium text-slate-800">
-                            {v === undefined || v === null || v === '' ? <span className="font-normal text-slate-400">Sans réponse</span> : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'Oui' : 'Non') : String(v)}
+                            {v === undefined || v === null || v === '' ? <span className="font-normal text-slate-500">Sans réponse</span> : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'Oui' : 'Non') : String(v)}
                           </dd>
                         </div>
                       )
@@ -398,7 +398,7 @@ function MenuItem({ icon: Icon, children, onClick, danger }: { icon: typeof Penc
 function Info({ icon: Icon, children }: { icon: typeof Mail; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 items-center gap-2 text-slate-700">
-      <Icon className="size-4 shrink-0 text-slate-400" />
+      <Icon className="size-4 shrink-0 text-slate-500" />
       <span className="truncate">{children}</span>
     </div>
   )
@@ -410,7 +410,7 @@ function NotesEditor({ initial, onSave, saving, readOnly }: { initial: string; o
     return (
       <div>
         <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Notes</p>
-        <p className="whitespace-pre-wrap text-sm text-slate-700">{initial || <span className="text-slate-400">Aucune note.</span>}</p>
+        <p className="whitespace-pre-wrap text-sm text-slate-700">{initial || <span className="text-slate-500">Aucune note.</span>}</p>
       </div>
     )
   }

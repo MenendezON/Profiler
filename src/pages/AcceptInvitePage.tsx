@@ -82,7 +82,7 @@ export function AcceptInvitePage() {
     return (
       <Shell>
         <div className="text-center">
-          <ShieldAlert className="mx-auto size-10 text-slate-400" />
+          <ShieldAlert className="mx-auto size-10 text-slate-500" />
           <h1 className="mt-3 text-lg font-semibold">Invitation introuvable</h1>
           <p className="mt-1 text-sm text-slate-500">Vérifiez que vous avez copié le lien en entier.</p>
         </div>
@@ -94,7 +94,7 @@ export function AcceptInvitePage() {
     return (
       <Shell>
         <div className="text-center">
-          <ShieldAlert className="mx-auto size-10 text-slate-400" />
+          <ShieldAlert className="mx-auto size-10 text-slate-500" />
           <h1 className="mt-3 text-lg font-semibold">Invitation — {data.company_name}</h1>
           <p className="mt-1 text-sm text-slate-500">{STATE_TEXT[data.state]}</p>
           <Link to="/login" className="mt-5 inline-block"><Button variant="secondary">Aller à la connexion</Button></Link>
@@ -144,7 +144,7 @@ export function AcceptInvitePage() {
           <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
         </Field>
         <Button type="submit" className="w-full" loading={loading}>Créer mon compte</Button>
-        <p className="text-center text-xs text-slate-500">Vous avez déjà un compte ? <Link to="/login" className="font-medium text-brand-600 hover:underline">Se connecter</Link></p>
+        <p className="text-center text-xs text-slate-500">Vous avez déjà un compte ? <Link to="/login" className="font-medium text-brand-700 hover:underline">Se connecter</Link></p>
       </form>
     </Shell>
   )

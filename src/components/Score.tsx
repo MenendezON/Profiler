@@ -12,7 +12,7 @@ const TONE: Record<'green' | 'amber' | 'red', string> = {
 /** Compact score pill for lists: "82" in the band colour, or a knockout marker. */
 export function ScoreBadge({ score, knockout, className }: { score: number | null | undefined; knockout?: boolean | null; className?: string }) {
   if (score == null) {
-    return <span className={cn('inline-flex h-6 min-w-9 items-center justify-center rounded-md text-xs text-slate-400', className)} title="Aucun critère de notation sur cette offre">—</span>
+    return <span className={cn('inline-flex h-6 min-w-9 items-center justify-center rounded-md text-xs text-slate-500', className)} title="Aucun critère de notation sur cette offre">—</span>
   }
   const band = scoreBand(score)
   return (
@@ -67,7 +67,7 @@ export function ScoreBreakdown({ details }: { details: ScoreDetails }) {
               <span className="tabular-nums text-slate-500">{fmt(c.earned)} / {c.weight}</span>
             </div>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.round((100 * c.earned) / c.weight)}%` }} />
+              <div className="h-full rounded-full bg-slate-700" style={{ width: `${Math.round((100 * c.earned) / c.weight)}%` }} />
             </div>
             <div className="mt-1.5 text-xs text-slate-600">{describe(c)}</div>
           </li>

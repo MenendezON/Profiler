@@ -83,22 +83,22 @@ export function DomainPicker({ id, value, onChange, name, placeholder = 'Recherc
           onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
           onKeyDown={onKeyDown}
           className={cn(
-            'block w-full truncate rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-14 text-sm shadow-sm outline-none',
-            'placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20',
+            'block w-full truncate rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-14 text-sm outline-none',
+            'placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20',
             !open && !label && emptyLabel && 'placeholder:text-slate-700',
           )}
         />
         <div className="absolute inset-y-0 right-2 flex items-center gap-0.5">
           {value.domain && (
-            <button type="button" onClick={() => onChange({ domain: '', subdomain: '' })} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Effacer le domaine">
+            <button type="button" onClick={() => onChange({ domain: '', subdomain: '' })} className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="Effacer le domaine">
               <X className="size-3.5" />
             </button>
           )}
-          <ChevronDown className="pointer-events-none size-4 text-slate-400" />
+          <ChevronDown className="pointer-events-none size-4 text-slate-500" />
         </div>
       </div>
       {open && (
-        <ul ref={list} id={listId} role="listbox" className="absolute z-30 mt-1 max-h-72 w-full min-w-64 overflow-auto rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg">
+        <ul ref={list} id={listId} role="listbox" className="absolute z-30 mt-1 max-h-72 w-full min-w-64 overflow-auto rounded-lg border border-slate-200 bg-white py-1 text-sm">
           {!options.length && <li className="px-3 py-2 text-slate-500">Aucun domaine ne correspond. Choisissez « Autre ».</li>}
           {options.map((o, i) => (
             <li

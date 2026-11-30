@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils'
  * and a table view under each chart.
  */
 
-export const SERIES = { brand: '#4f46e5', s1: '#257de0', s2: '#f47230', s3: '#00b894' }
+// Identité : ardoise pour les données, rouge réservé à ce qui doit attirer l'œil, gris clair en complément
+export const SERIES = { brand: '#333D46', s1: '#333D46', s2: '#E32624', s3: '#8F99A3' }
 
 interface Tip { x: number; y: number; content: ReactNode }
 
@@ -27,7 +28,7 @@ function useTooltip() {
   const node = tip && (
     <div
       role="tooltip"
-      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg"
+      className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white"
       style={{ left: tip.x, top: tip.y - 8 }}
     >
       {tip.content}
@@ -88,7 +89,7 @@ export function ColumnChart({ points, color = SERIES.brand, label, height = 160 
   return (
     <div ref={ref} className="relative" aria-label={label} role="img">
       <div className="flex gap-2">
-        <div className="flex flex-col justify-between pb-5 text-right text-[11px] tabular-nums text-slate-400" style={{ height: height + 20 }}>
+        <div className="flex flex-col justify-between pb-5 text-right text-[11px] tabular-nums text-slate-500" style={{ height: height + 20 }}>
           {[...ticks].reverse().map((t, i) => <span key={i}>{t}</span>)}
         </div>
         <div className="flex-1">
@@ -117,7 +118,7 @@ export function ColumnChart({ points, color = SERIES.brand, label, height = 160 
               </div>
             ))}
           </div>
-          <div className="mt-1 flex gap-0.5 text-[11px] text-slate-400">
+          <div className="mt-1 flex gap-0.5 text-[11px] text-slate-500">
             {points.map((p) => (
               <span key={p.label} className="flex-1 overflow-visible whitespace-nowrap text-left">{p.short}</span>
             ))}

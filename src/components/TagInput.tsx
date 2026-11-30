@@ -43,7 +43,7 @@ export function TagInput({ id, value, onChange, placeholder, suggestions = [], m
         {value.map((t) => (
           <span key={t} className="inline-flex items-center gap-1 rounded-md bg-slate-100 py-0.5 pl-2 pr-1 text-sm text-slate-700">
             {t}
-            <button type="button" onClick={() => onChange(value.filter((v) => v !== t))} className="rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700" aria-label={`Retirer ${t}`}>
+            <button type="button" onClick={() => onChange(value.filter((v) => v !== t))} className="rounded p-0.5 text-slate-500 hover:bg-slate-200 hover:text-slate-700" aria-label={`Retirer ${t}`}>
               <X className="h-3 w-3" />
             </button>
           </span>
@@ -56,7 +56,7 @@ export function TagInput({ id, value, onChange, placeholder, suggestions = [], m
           onBlur={() => draft.trim() && add(draft)}
           placeholder={value.length ? '' : placeholder}
           disabled={value.length >= max}
-          className="min-w-32 flex-1 border-0 bg-transparent px-1 py-0.5 text-sm outline-none placeholder:text-slate-400"
+          className="min-w-32 flex-1 border-0 bg-transparent px-1 py-0.5 text-sm outline-none placeholder:text-slate-500"
         />
       </div>
       {!!offered.length && (

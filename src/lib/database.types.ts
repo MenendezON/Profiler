@@ -837,9 +837,14 @@ export type Database = {
           p_phone: string
           p_resume_path: string
           p_skills?: string[]
+          p_website?: string
+          p_elapsed_ms?: number
         }
         Returns: boolean
       }
+      login_attempt: { Args: { p_email: string; p_password: string }; Returns: Json }
+      hook_password_verification_attempt: { Args: { event: Json }; Returns: Json }
+      get_sitemap: { Args: never; Returns: Json }
     }
     Enums: {
       applicant_stage:

@@ -107,6 +107,48 @@ Every application gets a **0–100 match score** against its opening, computed i
 
 Regenerate types after schema changes: `npm run gen:types` (needs the Supabase CLI and `supabase login`).
 
+## Mise en production
+
+### Hébergement (Vercel)
+- `vercel.json` force le HTTPS (HSTS 2 ans) et pose les en-têtes de sécurité : CSP stricte (scripts du domaine uniquement, connexions vers `*.supabase.co`), `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. `public/_headers` reprend les mêmes règles pour Netlify.
+- Variables d'environnement Vercel : `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (clé **publiable** : aucune clé secrète n'est utilisée côté navigateur ni dans les fonctions).
+- Fonctions (`api/`) :
+  | Route | Rôle |
+  |---|---|
+  | `/careers/:slug`, `/careers/:slug/jobs/:id` → `api/share.ts` | sert l'application avec le titre, la description, l'image d'aperçu et les données structurées `JobPosting` de l'offre (WhatsApp, LinkedIn, Facebook, X, Google Emplois) |
+  | `/api/og?slug=&id=` → `api/og.ts` | image d'aperçu 1200×630 générée par offre (satori + resvg, police Inter embarquée) |
+  | `/sitemap.xml` → `api/sitemap.ts` | pages publiques + pages carrières + offres publiées |
+  | `/robots.txt` → `api/robots.ts` | n'autorise que les pages publiques, pointe vers le sitemap |
+- Vérification de types des fonctions : `npx tsc -p tsconfig.api.json`.
+
+### Sécurité des comptes
+- **3 essais puis verrouillage 15 min** : `login_attempt(email, mot de passe)` vérifie le mot de passe côté base et compte les échecs par e-mail (`private.login_attempts`). Message unique « Mot de passe ou email incorrect », que le compte existe ou non.
+- Pour appliquer la même règle aux appels directs à l'API Auth (offres Team/Enterprise) : activer `public.hook_password_verification_attempt` dans Supabase → Authentication → Hooks → *Password Verification Attempt*.
+- **Déconnexion après 15 min d'inactivité** dans le navigateur (avertissement 1 min avant, activité partagée entre onglets ; pas dans l'application installée). La saisie des formulaires est conservée dans l'onglet (`useFormDraft`) et restaurée après reconnexion ; une session expirée renvoie à la connexion avec un message, puis à la page d'origine.
+
+### Anti-spam
+Pot de miel + délai minimum de 3 s (candidature et inscription), et quotas serveur dans `submit_application` : 10 candidatures/heure par adresse IP, 5/heure par e-mail.
+
+### Données personnelles, cookies, audience
+- Pages `/privacy` (loi sénégalaise 2008-12, CDP) et `/terms` : **compléter les champs entre crochets** (raison sociale, RCCM/NINEA, adresse, contacts) et faire relire par un juriste.
+- Bandeau de consentement (« Refuser » / « Accepter » de même poids, choix redemandé après 6 mois, lien « Gérer les cookies » en pied de page).
+- Mesure d'audience : Vercel Web Analytics, chargé **uniquement après accord**. À activer dans le projet Vercel → Analytics.
+
+### États de l'interface
+Squelettes de chargement, barre de progression et indication « connexion lente » au-delà de 4 s, bandeau hors ligne, erreurs avec « Réessayer », page d'erreur au lieu d'un écran blanc, suggestions quand une recherche ne donne rien, accès refusé expliqué avec un chemin de retour, validation des formulaires sous chaque champ (`src/lib/formValidation.ts`), notifications de succès avec l'étape suivante, parcours « premiers pas » sur un tableau de bord vide.
+
+### Mesures (build de production, mobile 390 px, 4G lente 1,6 Mb/s + 150 ms, CPU ×4, sans cache)
+| Page | FCP | LCP |
+|---|---|---|
+| /login | 1,5 s | 1,5 s |
+| /careers/…/jobs/… | 1,9 s | 2,1 s |
+| /dashboard | 1,5 s | 2,0 s |
+| /openings/:id | 1,5 s | 2,2 s |
+| /applications | 1,5 s | 1,9 s |
+| /reports | 1,5 s | 1,9 s |
+
+Toutes les pages ont un LCP < 2,5 s. Pages chargées à la demande (`React.lazy`), bibliothèques dans des fichiers séparés mis en cache 1 an. Audit axe-core (WCAG 2 A/AA) sans erreur sur 16 pages en 1366 px et 390 px ; 29 liens internes vérifiés.
+
 ## Migration status
 
 | Area | Status |
@@ -127,4 +169,5 @@ Regenerate types after schema changes: `npm run gen:types` (needs the Supabase C
 | Email templates: EN + FR defaults per company, editor with placeholders and live preview, "Email" from the candidate panel, interview invitation/cancellation use them | ✅ |
 | Opening page: add candidate / new opening without leaving, candidate list with in-page panel, company talent pool card + "Add from talent pool"; move talent-pool candidates to an opening (panel, bulk bar) via `move_to_opening()` | ✅ |
 | Candidate scoring: criteria on the opening, ideal answers + knockout on screening questions, skills on the careers form, match score + breakdown, sort by best match, score filter | ✅ |
+| Production readiness: legal pages, cookie consent + analytics, meta/OG per offer, sitemap/robots, security headers, login lockout, idle logout, anti-spam, UI states, inline validation, a11y/contrast, code splitting | ✅ |
 | Reports: KPIs, hiring funnel (uses stage history), applications per week, sources, interviews, per-opening table, CSV export | ✅ |

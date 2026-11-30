@@ -1,6 +1,9 @@
 /** Supabase Auth renvoie ses messages en anglais : on traduit les plus courants. */
+/** Message unique : ne révèle jamais si l'e-mail existe ou si seul le mot de passe est faux. */
+export const INVALID_CREDENTIALS = 'Mot de passe ou email incorrect'
+
 const MESSAGES: [RegExp, string][] = [
-  [/invalid login credentials/i, 'E-mail ou mot de passe incorrect.'],
+  [/invalid login credentials/i, INVALID_CREDENTIALS],
   [/email not confirmed/i, "Votre adresse e-mail n'est pas encore confirmée. Ouvrez le lien reçu par e-mail."],
   [/user already registered|already been registered/i, 'Un compte existe déjà avec cette adresse e-mail.'],
   [/password should be at least (\d+)/i, 'Le mot de passe doit contenir au moins $1 caractères.'],

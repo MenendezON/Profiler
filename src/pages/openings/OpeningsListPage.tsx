@@ -6,7 +6,7 @@ import { cn, formatDate, unwrap } from '@/lib/utils'
 import { Constants, type Enums } from '@/lib/database.types'
 import { OPENING_STATUS } from '@/lib/constants'
 import { Can, useRole } from '@/lib/auth'
-import { Alert, Badge, Button, Card, EmptyState, Input, PageHeader, Spinner } from '@/components/ui'
+import { Alert, Badge, Button, Card, EmptyState, Input, PageHeader, SkeletonRows } from '@/components/ui'
 
 type StatusFilter = Enums<'opening_status'> | 'all'
 
@@ -70,31 +70,35 @@ export function OpeningsListPage() {
               onClick={() => setParam('status', t)}
               className={cn(
                 'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                status === t ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900',
+                status === t ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900',
               )}
             >
               {t === 'all' ? 'Toutes' : OPENING_STATUS[t].label}
-              <span className="ml-1.5 text-xs text-slate-400 tabular-nums">{countFor(t)}</span>
+              <span className="ml-1.5 text-xs text-slate-500 tabular-nums">{countFor(t)}</span>
             </button>
           ))}
         </nav>
         <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
           <Input value={q} onChange={(e) => setParam('q', e.target.value)} placeholder="Rechercher un intitulé ou un code" className="pl-9" aria-label="Rechercher une offre" />
         </div>
       </div>
 
-      {openings.error && <Alert>{openings.error.message}</Alert>}
+      {openings.error && <Alert onRetry={() => openings.refetch()}>{openings.error.message}</Alert>}
 
       <Card>
         {openings.isLoading ? (
-          <div className="p-6"><Spinner /></div>
+          <SkeletonRows />
         ) : !rows.length ? (
           <EmptyState
             icon={<Briefcase className="size-5" />}
             title={needle ? 'Aucune offre ne correspond' : status === 'all' ? 'Aucune offre pour le moment' : `Aucune offre « ${OPENING_STATUS[status].label.toLowerCase()} »`}
-            description={needle ? 'Essayez une autre recherche.' : 'Créez une offre pour commencer à recevoir des candidatures.'}
-            action={!needle && canEdit ? <Link to="/openings/new"><Button size="sm"><Plus className="size-4" />Nouvelle offre</Button></Link> : undefined}
+            description={needle
+              ? `Cherchez par intitulé, code ou ville${status !== 'all' ? ', ou regardez dans tous les statuts' : ''}.`
+              : status !== 'all' ? 'Les offres des autres statuts sont dans l’onglet « Toutes ».' : 'Créez une offre pour commencer à recevoir des candidatures.'}
+            action={needle || status !== 'all' ? (
+              <Button size="sm" variant="secondary" onClick={() => setParams({}, { replace: true })}>Voir toutes les offres</Button>
+            ) : canEdit ? <Link to="/openings/new"><Button size="sm"><Plus className="size-4" />Nouvelle offre</Button></Link> : undefined}
           />
         ) : (
           <ul className="divide-y divide-slate-100">
