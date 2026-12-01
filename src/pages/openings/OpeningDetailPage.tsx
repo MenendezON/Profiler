@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, Briefcase, Building2, ClipboardList, ExternalLink, FolderOpen, Gauge, Globe, MapPin, Paperclip, Pencil, Plus, Share2, Trash2, UserPlus, Users } from 'lucide-react'
+import { Archive, Briefcase, FileText, Building2, ClipboardList, ExternalLink, FolderOpen, Gauge, Globe, MapPin, Paperclip, Pencil, Plus, Share2, Trash2, UserPlus, Users } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn, formatDate, unwrap } from '@/lib/utils'
 import { type Enums } from '@/lib/database.types'
@@ -26,6 +26,12 @@ import { JobDescription } from '@/components/JobDescription'
 // Talent pool is company-wide (card on the right), so the opening's pipeline shows the six hiring stages.
 const PIPELINE_STAGES: Stage[] = ['new', 'shortlisted', 'interviewed', 'offered', 'hired', 'rejected']
 
+type Tab = 'offre' | 'candidats'
+const TABS: { key: Tab; label: string; icon: typeof Users }[] = [
+  { key: 'offre', label: "Offre d'emploi", icon: FileText },
+  { key: 'candidats', label: 'Candidats', icon: Users },
+]
+
 export function OpeningDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -40,6 +46,21 @@ export function OpeningDetailPage() {
   const [closing, setClosing] = useState(false)
   const [sharing, setSharing] = useState<null | 'manual' | 'published'>(null)
   const [sort, setSort] = useState<'score' | 'recent'>('score')
+  // Onglet actif dans l'URL (?onglet=candidats) : lien partageable, retour arrière conservé.
+  // Ouvrir une candidature (?application=…) affiche directement l'onglet Candidats.
+  const tab: Tab = (params.get('onglet') as Tab | null) ?? (params.get('application') ? 'candidats' : 'offre')
+  const setTab = (t: Tab) => {
+    const next = new URLSearchParams(params)
+    if (t === 'offre' && !params.get('application')) next.delete('onglet')
+    else next.set('onglet', t)
+    setParams(next, { replace: true })
+  }
+  const onTabKey = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+    const t: Tab = tab === 'offre' ? 'candidats' : 'offre'
+    setTab(t)
+    document.getElementById(`tab-${t}`)?.focus()
+  }
   const setApplication = (appId: string | null) => {
     const next = new URLSearchParams(params)
     if (appId) next.set('application', appId)
@@ -191,7 +212,20 @@ export function OpeningDetailPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div role="tablist" aria-label="Sections de l'offre" className="mb-6 flex gap-1 border-b border-slate-200">
+        {TABS.map((t) => (
+          <button key={t.key} id={`tab-${t.key}`} role="tab" type="button" aria-selected={tab === t.key} aria-controls={`panel-${t.key}`}
+            tabIndex={tab === t.key ? 0 : -1} onClick={() => setTab(t.key)} onKeyDown={onTabKey}
+            className={cn('-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
+              tab === t.key ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800')}>
+            <t.icon className="size-4" />{t.label}
+            {t.key === 'candidats' && <span className={cn('rounded-full px-2 py-0.5 text-xs tabular-nums', tab === t.key ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-600')}>{all.length}</span>}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'candidats' ? (
+      <div id="panel-candidats" role="tabpanel" aria-labelledby="tab-candidats" className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card className="p-5">
             <div className="flex items-center justify-between">
@@ -276,15 +310,6 @@ export function OpeningDetailPage() {
               </ul>
             )}
           </Card>
-
-          <Card className="p-5">
-            <h2 className="text-sm font-semibold">Description</h2>
-            {o.description.trim() ? (
-              <JobDescription text={o.description} className="mt-3 text-sm" />
-            ) : (
-              <p className="mt-3 text-sm text-slate-500">Pas encore de description.</p>
-            )}
-          </Card>
         </div>
 
         <div className="space-y-6">
@@ -347,7 +372,22 @@ export function OpeningDetailPage() {
               <Link to="/applications?stage=talentpool"><Button size="sm" variant="ghost">Voir le vivier</Button></Link>
             </div>
           </Card>
+        </div>
+      </div>
+      ) : (
+      <div id="panel-offre" role="tabpanel" aria-labelledby="tab-offre" className="grid gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <Card className="p-5">
+            <h2 className="text-sm font-semibold">Description</h2>
+            {o.description.trim() ? (
+              <JobDescription text={o.description} className="mt-3 text-sm" />
+            ) : (
+              <p className="mt-3 text-sm text-slate-500">Pas encore de description.</p>
+            )}
+          </Card>
+        </div>
 
+        <div className="space-y-6">
           <Card className="p-5">
             <h2 className="text-sm font-semibold">Statut</h2>
             <div className="mt-3"><Badge tone={st.tone}>{st.label}</Badge></div>
@@ -416,6 +456,7 @@ export function OpeningDetailPage() {
           </Card>
         </div>
       </div>
+      )}
       {openId && <CandidateDrawer applicationId={openId} onClose={() => setApplication(null)} onOpen={setApplication} />}
       {showClosing && !archived && (
         <CloseOpeningDialog opening={{ id: o.id, title: o.title, positions: o.positions }} candidates={all} onClose={stopClosing} />
