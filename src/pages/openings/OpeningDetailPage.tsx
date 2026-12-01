@@ -21,6 +21,7 @@ import { OPENINGS_KEY } from './OpeningsListPage'
 import { ScoreBadge } from '@/components/Score'
 import { SCORE_BANDS } from '@/lib/scoring'
 import { domainLabel } from '@/lib/domains'
+import { JobDescription } from '@/components/JobDescription'
 
 // Talent pool is company-wide (card on the right), so the opening's pipeline shows the six hiring stages.
 const PIPELINE_STAGES: Stage[] = ['new', 'shortlisted', 'interviewed', 'offered', 'hired', 'rejected']
@@ -279,7 +280,7 @@ export function OpeningDetailPage() {
           <Card className="p-5">
             <h2 className="text-sm font-semibold">Description</h2>
             {o.description.trim() ? (
-              <div className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{o.description}</div>
+              <JobDescription text={o.description} className="mt-3 text-sm" />
             ) : (
               <p className="mt-3 text-sm text-slate-500">Pas encore de description.</p>
             )}

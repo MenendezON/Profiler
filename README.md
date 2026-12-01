@@ -184,6 +184,7 @@ Toutes les pages ont un LCP < 2,5 s. Pages chargées à la demande (`React.lazy`
 À la publication d'une offre (changement de statut ou enregistrement en « Publiée »), une fenêtre de partage s'ouvre ; le bouton « Partager » reste disponible tant que l'offre est ouverte.
 
 - Réseaux : LinkedIn, Facebook, WhatsApp, X, Telegram, e-mail, plus le partage natif sur mobile.
-- Message pré-rempli et modifiable (entreprise, poste, contrat, ville, date limite, hashtags). LinkedIn et Facebook n'acceptent que le lien : le message est copié dans le presse-papiers.
+- Message pré-rempli et modifiable (entreprise, poste, contrat, ville, date limite, hashtags). LinkedIn et Facebook n'acceptent que le lien : message et lien sont copiés dans le presse-papiers avant l'ouverture de leur fenêtre, il suffit de coller.
+- Les liens partagés utilisent `VITE_PUBLIC_SITE_URL` (adresse publique du site). Un lien `localhost` ne peut pas être lu par LinkedIn ni Facebook : la fenêtre de partage l'indique.
 - Chaque lien porte `?utm_source=<réseau>` ; `submit_application(p_source)` enregistre le canal (LinkedIn, WhatsApp…) sur la candidature. Il est visible dans la fiche du candidat et dans le rapport « Canaux d'origine ».
 - La publication automatique sur les pages entreprise (API LinkedIn Pages / Facebook Graph, ou un webhook Make/Zapier) n'est pas branchée : elle nécessite de connecter les comptes.

@@ -59,7 +59,20 @@ export async function uploadApplicationFile(companyId: string, folder: string, f
   return path
 }
 
-export const careersUrl = (slug: string) => `${window.location.origin}/careers/${slug}`
+/**
+ * Adresse publique du site (ex. https://recrutement.fabrimetal.sn), pour les liens partagés à l'extérieur.
+ * À définir dans VITE_PUBLIC_SITE_URL ; à défaut, l'adresse courante du navigateur.
+ */
+export const publicOrigin = () => ((import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined)?.replace(/\/+$/, '') || window.location.origin)
+
+/** Vrai si le lien ne peut pas être lu par LinkedIn / Facebook (localhost, adresse de réseau local). */
+export const isPrivateOrigin = (origin = publicOrigin()) => {
+  const host = new URL(origin).hostname
+  return host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1' || host === '[::1]'
+    || /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host) || !host.includes('.')
+}
+
+export const careersUrl = (slug: string) => `${publicOrigin()}/careers/${slug}`
 export const jobUrl = (slug: string, openingId: string) => `${careersUrl(slug)}/jobs/${openingId}`
 
 /** « 15 décembre 2026 » à partir d'une date AAAA-MM-JJ (sans décalage de fuseau). */

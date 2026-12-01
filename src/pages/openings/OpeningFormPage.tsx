@@ -10,10 +10,11 @@ import { type Enums, type TablesInsert } from '@/lib/database.types'
 import { EDITABLE_OPENING_STATUSES, EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, OPENING_STATUS } from '@/lib/constants'
 import { DomainPicker } from '@/components/DomainPicker'
 import type { DomainValue } from '@/lib/domains'
-import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, PageSkeleton, Select, Textarea } from '@/components/ui'
+import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, PageSkeleton, Select } from '@/components/ui'
 import { BackTo } from '../settings/LocationsPages'
 import { OPENINGS_KEY } from './OpeningsListPage'
 import { TagInput } from '@/components/TagInput'
+import { DescriptionEditor } from '@/components/DescriptionEditor'
 import { COMPONENT_LABELS, SCORE_WEIGHTS } from '@/lib/scoring'
 
 const DESCRIPTION_TEMPLATE = 'Présentation du poste :\n\n\nMissions :\n- \n\nProfil recherché :\n- \n'
@@ -132,7 +133,7 @@ export function OpeningFormPage() {
               </Field>
             </div>
             <Field label="Description" htmlFor="description">
-              <Textarea id="description" name="description" rows={12} defaultValue={o?.description ?? DESCRIPTION_TEMPLATE} />
+              <DescriptionEditor id="description" name="description" defaultValue={o?.description ?? DESCRIPTION_TEMPLATE} />
             </Field>
           </Card>
 

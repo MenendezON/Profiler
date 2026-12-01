@@ -13,6 +13,7 @@ import { useFormDraft } from '@/lib/drafts'
 import { DraftNotice } from '@/components/DraftNotice'
 import { CareersShell, OpeningMeta } from './CareersPage'
 import { TagInput } from '@/components/TagInput'
+import { JobDescription } from '@/components/JobDescription'
 
 export function JobPage() {
   const { slug = '', openingId = '' } = useParams()
@@ -198,7 +199,7 @@ export function JobPage() {
           <Card className="p-6">
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Le poste</h2>
             {opening.description.trim() ? (
-              <div className="whitespace-pre-wrap leading-relaxed text-slate-700">{opening.description}</div>
+              <JobDescription text={opening.description} />
             ) : (
               <p className="text-slate-500">Postulez pour en savoir plus sur ce poste.</p>
             )}
@@ -266,7 +267,7 @@ export function JobPage() {
 
 /** Première phrase utile de la description, pour les aperçus et moteurs de recherche. */
 function summarize(text: string) {
-  const t = text.replace(/\s+/g, ' ').trim()
+  const t = text.replace(/\*\*/g, '').replace(/^#{1,3}\s+/gm, '').replace(/\s+/g, ' ').trim()
   return t.length > 160 ? `${t.slice(0, 157).replace(/\s+\S*$/, '')}…` : t
 }
 

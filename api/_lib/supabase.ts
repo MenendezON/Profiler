@@ -38,6 +38,6 @@ export const escapeHtml = (s: string) =>
 export const escapeXml = escapeHtml
 
 export function summarize(text: string, max = 160) {
-  const t = text.replace(/\s+/g, ' ').trim()
+  const t = text.replace(/\*\*/g, '').replace(/^#{1,3}\s+/gm, '').replace(/\s+/g, ' ').trim()
   return t.length > max ? `${t.slice(0, max - 3).replace(/\s+\S*$/, '')}…` : t
 }

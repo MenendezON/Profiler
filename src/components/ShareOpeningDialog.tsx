@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Check, Copy, Mail, MessageCircle, Send, Share2 } from 'lucide-react'
-import { jobUrl, longDate } from '@/lib/careers'
+import { AlertTriangle, Check, ClipboardCheck, Copy, Mail, MessageCircle, Send, Share2 } from 'lucide-react'
+import { isPrivateOrigin, jobUrl, longDate } from '@/lib/careers'
 import { Button, Dialog, Field, Textarea } from './ui'
 import { cn } from '@/lib/utils'
 
@@ -38,6 +38,25 @@ function defaultMessage(o: ShareableOpening, company: string) {
   ].filter((l): l is string => typeof l === 'string').join('\n')
 }
 
+/**
+ * Copie synchrone : doit avoir lieu AVANT window.open, sinon la page perd le focus
+ * et le presse-papiers refuse l'écriture (cas LinkedIn / Facebook). Marche aussi hors HTTPS.
+ */
+function copySync(text: string): boolean {
+  const ta = document.createElement('textarea')
+  ta.value = text
+  ta.setAttribute('readonly', '')
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none'
+  const host = document.activeElement?.closest('[role="dialog"]') ?? document.body
+  host.appendChild(ta)
+  ta.select()
+  let ok = false
+  try { ok = document.execCommand('copy') } catch { ok = false }
+  ta.remove()
+  if (!ok) navigator.clipboard?.writeText(text).catch(() => {})
+  return ok
+}
+
 const HASHTAGS = '#emploi #recrutement #Sénégal'
 
 /**
@@ -57,6 +76,8 @@ export function ShareOpeningDialog({ opening, company, open, onClose, justPublis
   const [tags, setTags] = useState(HASHTAGS)
   const [copied, setCopied] = useState<'text' | 'link' | null>(null)
   const [shared, setShared] = useState<Set<Network>>(new Set())
+  const [pasteHint, setPasteHint] = useState<{ network: string; ok: boolean } | null>(null)
+  const localLink = isPrivateOrigin()
   const body = useMemo(() => [message.trim(), tags.trim()].filter(Boolean).join('\n\n'), [message, tags])
 
   const shareUrl = (n: Network) => {
@@ -72,17 +93,20 @@ export function ShareOpeningDialog({ opening, company, open, onClose, justPublis
     }
   }
 
-  const copy = async (what: 'text' | 'link', value: string) => {
-    await navigator.clipboard.writeText(value)
+  const copy = (what: 'text' | 'link', value: string) => {
+    copySync(value)
     setCopied(what)
     setTimeout(() => setCopied(null), 1500)
   }
 
   const go = (n: Network) => {
-    // LinkedIn et Facebook n'acceptent plus de texte pré-rempli : on le copie pour qu'il suffise de le coller.
-    if (n === 'linkedin' || n === 'facebook') navigator.clipboard?.writeText(`${body}\n\n${withSource(base, n)}`).catch(() => {})
+    // LinkedIn et Facebook n'acceptent plus de texte pré-rempli : on copie message + lien pour qu'il suffise de coller.
+    if (n === 'linkedin' || n === 'facebook') {
+      const ok = copySync(`${body}\n\n${withSource(base, n)}`)
+      setPasteHint({ network: n === 'linkedin' ? 'LinkedIn' : 'Facebook', ok })
+    } else setPasteHint(null)
     if (n === 'email') window.location.href = shareUrl(n)
-    else window.open(shareUrl(n), '_blank', 'noopener,noreferrer,width=640,height=640')
+    else window.open(shareUrl(n), '_blank', 'noopener,noreferrer,width=640,height=680')
     setShared((s) => new Set(s).add(n))
   }
 
@@ -99,6 +123,15 @@ export function ShareOpeningDialog({ opening, company, open, onClose, justPublis
       </>}
     >
       <div className="space-y-4">
+        {localLink && (
+          <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>
+              Le lien de l’offre est une adresse locale (<strong>{new URL(base).host}</strong>) : LinkedIn et Facebook ne peuvent pas l’ouvrir,
+              la publication restera vide. Partagez depuis le site en ligne, ou renseignez son adresse dans <code>VITE_PUBLIC_SITE_URL</code>.
+            </span>
+          </div>
+        )}
         <Field label="Message" htmlFor="share-message" hint="Modifiable : il accompagne le lien sur chaque réseau.">
           <Textarea id="share-message" rows={6} value={message} onChange={(e) => setMessage(e.target.value)} />
         </Field>
@@ -125,9 +158,19 @@ export function ShareOpeningDialog({ opening, company, open, onClose, justPublis
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-slate-500">
-            LinkedIn et Facebook n’acceptent que le lien : le message est copié automatiquement, collez-le (Ctrl+V) dans la publication.
-          </p>
+          {pasteHint ? (
+            <div role="status" className={cn('mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-xs',
+              pasteHint.ok ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900')}>
+              {pasteHint.ok ? <ClipboardCheck className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />}
+              <span>{pasteHint.ok
+                ? <>Message et lien copiés. Dans la fenêtre {pasteHint.network}, cliquez dans la zone de texte puis collez (Ctrl+V, ou appui long › Coller sur mobile).</>
+                : <>La copie automatique a été bloquée par le navigateur : utilisez « Copier le message et le lien » ci-dessous, puis collez dans {pasteHint.network}.</>}</span>
+            </div>
+          ) : (
+            <p className="mt-2 text-xs text-slate-500">
+              LinkedIn et Facebook n’acceptent que le lien : le message et le lien sont copiés automatiquement, il suffit de les coller (Ctrl+V) dans la publication.
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
