@@ -178,3 +178,12 @@ Toutes les pages ont un LCP < 2,5 s. Pages chargées à la demande (`React.lazy`
 | Recruitment workflow: enforced stage transitions, rejection reasons, hire protection + admin reopen, application deadline, positions, closing wizard (talent pool / reject, archive, bulk emails), spontaneous applications → talent pool | ✅ |
 | Production readiness: legal pages, cookie consent + analytics, meta/OG per offer, sitemap/robots, security headers, login lockout, idle logout, anti-spam, UI states, inline validation, a11y/contrast, code splitting | ✅ |
 | Reports: KPIs, hiring funnel (uses stage history), applications per week, sources, interviews, per-opening table, CSV export | ✅ |
+
+## Partage des offres sur les réseaux sociaux
+
+À la publication d'une offre (changement de statut ou enregistrement en « Publiée »), une fenêtre de partage s'ouvre ; le bouton « Partager » reste disponible tant que l'offre est ouverte.
+
+- Réseaux : LinkedIn, Facebook, WhatsApp, X, Telegram, e-mail, plus le partage natif sur mobile.
+- Message pré-rempli et modifiable (entreprise, poste, contrat, ville, date limite, hashtags). LinkedIn et Facebook n'acceptent que le lien : le message est copié dans le presse-papiers.
+- Chaque lien porte `?utm_source=<réseau>` ; `submit_application(p_source)` enregistre le canal (LinkedIn, WhatsApp…) sur la candidature. Il est visible dans la fiche du candidat et dans le rapport « Canaux d'origine ».
+- La publication automatique sur les pages entreprise (API LinkedIn Pages / Facebook Graph, ou un webhook Make/Zapier) n'est pas branchée : elle nécessite de connecter les comptes.

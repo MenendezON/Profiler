@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Briefcase, CalendarCheck, FileText, Mail, PartyPopper, Search, Upload, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
@@ -21,6 +21,9 @@ export function JobPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [skills, setSkills] = useState<string[]>([])
   const openedAt = useRef(Date.now())
+  // Canal d'origine quand le lien a été partagé sur un réseau (?utm_source=linkedin…)
+  const [search] = useSearchParams()
+  const utmSource = search.get('utm_source') ?? undefined
   const draft = useFormDraft(`apply:${openingId}`)
   const [formInView, setFormInView] = useState(false)
 
@@ -65,6 +68,7 @@ export function JobPage() {
         // Anti-spam : champ piège (vide pour un humain) et temps passé sur le formulaire.
         p_website: s('website') || undefined,
         p_elapsed_ms: Date.now() - openedAt.current,
+        p_source: utmSource,
       })
       if (error) throw new Error(error.message)
     },

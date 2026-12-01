@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, Briefcase, Building2, ClipboardList, ExternalLink, FolderOpen, Gauge, Globe, MapPin, Paperclip, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react'
+import { Archive, Briefcase, Building2, ClipboardList, ExternalLink, FolderOpen, Gauge, Globe, MapPin, Paperclip, Pencil, Plus, Share2, Trash2, UserPlus, Users } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn, formatDate, unwrap } from '@/lib/utils'
 import { type Enums } from '@/lib/database.types'
@@ -12,6 +12,7 @@ import { CandidateDrawer } from '../applications/CandidateDrawer'
 import { TalentPoolPicker } from '@/components/MoveToOpening'
 import { notify } from '@/components/Toaster'
 import { CloseOpeningDialog } from '@/components/CloseOpeningDialog'
+import { ShareOpeningDialog } from '@/components/ShareOpeningDialog'
 import { BackTo } from '../settings/LocationsPages'
 import { CopyField } from '@/components/CopyField'
 import { Can, useProfile, useRole } from '@/lib/auth'
@@ -36,6 +37,7 @@ export function OpeningDetailPage() {
   const [stageFilter, setStageFilter] = useState<Stage | 'all'>('all')
   const [picking, setPicking] = useState(false)
   const [closing, setClosing] = useState(false)
+  const [sharing, setSharing] = useState<null | 'manual' | 'published'>(null)
   const [sort, setSort] = useState<'score' | 'recent'>('score')
   const setApplication = (appId: string | null) => {
     const next = new URLSearchParams(params)
@@ -86,7 +88,10 @@ export function OpeningDetailPage() {
     mutationFn: async (status: Enums<'opening_status'>) => unwrap(await supabase.from('openings').update({ status }).eq('id', id!)),
     onSuccess: (_d, status) => {
       invalidateLists()
-      if (status === 'published') notify({ tone: 'celebrate', title: 'Offre publiée !', description: 'Elle est en ligne sur votre page carrières. Partagez son lien pour recevoir vos premières candidatures.' })
+      if (status === 'published') {
+        notify({ tone: 'celebrate', title: 'Offre publiée !', description: 'Elle est en ligne sur votre page carrières. Partagez-la sur vos réseaux pour recevoir vos premières candidatures.' })
+        setSharing('published')
+      }
       else notify({ title: `Statut mis à jour : ${OPENING_STATUS[status]?.label ?? status}` })
     },
   })
@@ -126,6 +131,12 @@ export function OpeningDetailPage() {
   const filled = hiredCount >= o.positions
   const activeCount = (counts.new ?? 0) + (counts.shortlisted ?? 0) + (counts.interviewed ?? 0) + (counts.offered ?? 0)
   const showClosing = closing || (params.get('cloture') === '1' && !archived && canEdit)
+  const shareable = o.status === 'published' && !deadlinePassed && !filled && !!profile?.company
+  const showSharing = shareable && (sharing !== null || params.get('partager') === '1')
+  const stopSharing = () => {
+    setSharing(null)
+    if (params.get('partager')) { const next = new URLSearchParams(params); next.delete('partager'); setParams(next, { replace: true }) }
+  }
   const stopClosing = () => {
     setClosing(false)
     if (params.get('cloture')) { const next = new URLSearchParams(params); next.delete('cloture'); setParams(next, { replace: true }) }
@@ -139,6 +150,7 @@ export function OpeningDetailPage() {
         description={`${o.code} · créée le ${formatDate(o.created_at)}${o.author ? ` par ${o.author.first_name} ${o.author.last_name}` : ''}`}
         actions={
           <Can edit>
+            {shareable && <Button variant="secondary" onClick={() => setSharing('manual')}><Share2 className="size-4" />Partager</Button>}
             {!archived && <Link to={`/applications/new?opening=${o.id}`}><Button><UserPlus className="size-4" />Ajouter un candidat</Button></Link>}
             <Link to="/openings/new"><Button variant="secondary"><Plus className="size-4" />Nouvelle offre</Button></Link>
             <Link to="edit"><Button variant="secondary"><Pencil className="size-4" />Modifier</Button></Link>
@@ -343,6 +355,7 @@ export function OpeningDetailPage() {
               <div className="mt-4">
                 <p className="mb-1.5 text-xs font-medium text-slate-600">Lien de candidature</p>
                 <CopyField value={jobUrl(profile.company.slug, o.id)} label="Lien de candidature" />
+                {shareable && <Can edit><Button size="sm" className="mt-2 w-full" onClick={() => setSharing('manual')}><Share2 className="size-4" />Partager sur les réseaux sociaux</Button></Can>}
               </div>
             )}
             {!archived && (o.closes_at || o.positions > 1 || hiredCount > 0) && (
@@ -405,6 +418,10 @@ export function OpeningDetailPage() {
       {openId && <CandidateDrawer applicationId={openId} onClose={() => setApplication(null)} onOpen={setApplication} />}
       {showClosing && !archived && (
         <CloseOpeningDialog opening={{ id: o.id, title: o.title, positions: o.positions }} candidates={all} onClose={stopClosing} />
+      )}
+      {showSharing && canEdit && (
+        <ShareOpeningDialog open opening={o} company={profile!.company!} onClose={stopSharing}
+          justPublished={sharing === 'published' || params.get('partager') === '1'} />
       )}
       {picking && <TalentPoolPicker openingId={o.id} openingTitle={o.title} onClose={() => setPicking(false)} />}
     </>

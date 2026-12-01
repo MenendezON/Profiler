@@ -81,3 +81,12 @@ export async function deleteApplicantFiles(companyId: string, applicant: { id: s
 export function initials(first?: string | null, last?: string | null) {
   return `${first?.[0] ?? ''}${last?.[0] ?? ''}`.toUpperCase() || '?'
 }
+
+/** Libellé français du canal d'origine d'une candidature (valeurs stockées en base). */
+const SOURCE_LABELS: Record<string, string> = {
+  'Career page': 'Page carrières',
+  Referral: 'Recommandation',
+  Dashboard: 'Saisie manuelle',
+  'Walk-in': 'Dépôt sur place',
+}
+export const sourceLabel = (s: string | null | undefined) => (s ? SOURCE_LABELS[s] ?? s : 'Non renseignée')

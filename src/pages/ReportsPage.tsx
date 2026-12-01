@@ -7,6 +7,7 @@ import { OPENING_STATUS, STAGE_LABELS } from '@/lib/constants'
 import type { Enums } from '@/lib/database.types'
 import { Alert, Badge, Button, Card, Input, PageHeader, Select, SkeletonRows } from '@/components/ui'
 import { BarList, ColumnChart, SERIES, SegmentedBar, TableView } from '@/components/charts'
+import { sourceLabel } from '@/lib/applications'
 
 interface Report {
   applications: number
@@ -17,6 +18,7 @@ interface Report {
   funnel: { stage: Enums<'applicant_stage'>; count: number }[]
   by_week: { week: string; count: number }[]
   by_domain: { domain: string; count: number; hired: number }[]
+  by_source: { source: string | null; count: number; hired: number }[]
   by_opening: { opening_id: string; title: string; code: string; status: Enums<'opening_status'>; total: number; active: number; interviewed: number; hired: number; rejected: number }[]
   interviews: { total: number; scheduled: number; completed: number; cancelled: number; hire: number; maybe: number; no_hire: number }
 }
@@ -92,6 +94,9 @@ export function ReportsPage() {
       [],
       ['Domaine', 'Candidatures', 'Embauches'],
       ...r.by_domain.map((s) => [s.domain, s.count, s.hired]),
+      [],
+      ["Canal d'origine", 'Candidatures', 'Embauches'],
+      ...r.by_source.map((s) => [sourceLabel(s.source), s.count, s.hired]),
       [],
       ['Offre', 'Code', 'Statut', 'Candidatures', 'En cours', 'Entretien et +', 'Embauchés', 'Refusés'],
       ...r.by_opening.map((o) => [o.title, o.code, OPENING_STATUS[o.status].label, o.total, o.active, o.interviewed, o.hired, o.rejected]),
@@ -196,6 +201,27 @@ export function ReportsPage() {
                     }}
                   />
                   <TableView head={['Domaine', 'Candidatures', 'Embauches']} rows={r.by_domain.map((s) => [s.domain, s.count, s.hired])} />
+                </>
+              ) : (
+                <p className="py-6 text-center text-sm text-slate-500">Aucune candidature sur cette période.</p>
+              )}
+            </Card>
+
+            <Card className="p-5">
+              <h2 className="text-sm font-semibold">Canaux d’origine</h2>
+              <p className="mb-3 text-xs text-slate-500">D’où viennent les candidatures : page carrières, réseaux sociaux (liens partagés), saisie manuelle…</p>
+              {r.by_source.length ? (
+                <>
+                  <BarList
+                    label="Candidatures par canal"
+                    color={SERIES.s1}
+                    rows={r.by_source.map((s) => ({ label: sourceLabel(s.source), value: s.count, note: `${s.hired} embauche(s)` }))}
+                    suffix={(row) => {
+                      const hired = r.by_source.find((s) => sourceLabel(s.source) === row.label)?.hired ?? 0
+                      return hired ? <Badge tone="green">{hired} embauche{hired > 1 ? 's' : ''}</Badge> : null
+                    }}
+                  />
+                  <TableView head={['Canal', 'Candidatures', 'Embauches']} rows={r.by_source.map((s) => [sourceLabel(s.source), s.count, s.hired])} />
                 </>
               ) : (
                 <p className="py-6 text-center text-sm text-slate-500">Aucune candidature sur cette période.</p>

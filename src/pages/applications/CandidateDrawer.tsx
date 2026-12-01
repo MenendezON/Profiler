@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Briefcase, Calendar, CalendarPlus, Check, Copy, Download, ExternalLink, FileText, FolderOpen, Mail, MapPin, MoreHorizontal,
-  Pencil, Phone, Repeat, RotateCcw, Trash2, Upload, UserMinus, X,
+  Pencil, Phone, Radio, Repeat, RotateCcw, Trash2, Upload, UserMinus, X,
 } from 'lucide-react'
 import { StageActions } from './StageActions'
 import { supabase } from '@/lib/supabase'
@@ -14,6 +14,7 @@ import { STAGE_LABELS, questionTypeLabel } from '@/lib/constants'
 import {
   RESUME_ACCEPT, STAGE_TONES, deleteApplicantFiles, initials, invalidateApplications, signedFileUrl,
   uploadApplicantFile, validateResume, type Stage,
+  sourceLabel,
 } from '@/lib/applications'
 import { Alert, Avatar, Badge, Button, Dialog, Field, Input, SkeletonRows, Stars, Textarea } from '@/components/ui'
 import { ScheduleInterviewDialog } from '@/components/interviews/InterviewDialogs'
@@ -278,6 +279,7 @@ export function CandidateDrawer({ applicationId, onClose, onOpen }: {
                 <Info icon={MapPin}>{a.city || '—'}</Info>
                 <Info icon={Briefcase}>{a.experience} an{a.experience > 1 ? 's' : ''} d'expérience</Info>
                 <Info icon={Calendar}>Candidature du {formatDate(app.created_at)}</Info>
+                <Info icon={Radio}>Source : {sourceLabel(app.source)}</Info>
                 <Info icon={FolderOpen}>{domainLabel(a.domain ? a : { domain: '', subdomain: '' }) || 'Domaine non renseigné'}</Info>
               </div>
 

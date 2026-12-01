@@ -63,7 +63,7 @@ export function OpeningFormPage() {
       isEdit
         ? unwrap(await supabase.from('openings').update(values).eq('id', id!).select('id').single())
         : unwrap(await supabase.from('openings').insert(values).select('id').single()),
-    onSuccess: (row) => {
+    onSuccess: (row, values) => {
       qc.invalidateQueries({ queryKey: OPENINGS_KEY })
       qc.invalidateQueries({ queryKey: ['opening-status-counts'] })
       qc.invalidateQueries({ queryKey: ['dashboard-stats'] })
@@ -71,7 +71,9 @@ export function OpeningFormPage() {
       notify(isEdit
         ? { title: 'Modifications enregistrées', description: "L'offre est à jour." }
         : { tone: 'celebrate', title: 'Offre créée, bien joué !', description: 'Prochaine étape : publiez-la pour recevoir des candidatures sur votre page carrières.' })
-      navigate(`/openings/${row.id}`)
+      // Publiée à l'enregistrement : on enchaîne sur le partage réseaux sociaux.
+      const published = values.status === 'published' && (!isEdit || existing.data?.status !== 'published')
+      navigate(`/openings/${row.id}${published ? '?partager=1' : ''}`)
     },
   })
 

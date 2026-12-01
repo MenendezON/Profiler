@@ -852,6 +852,7 @@ export type Database = {
           p_phone: string
           p_resume_path: string
           p_skills?: string[]
+          p_source?: string
           p_website?: string
           p_elapsed_ms?: number
         }
